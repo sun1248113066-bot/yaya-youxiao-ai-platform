@@ -1,0 +1,20 @@
+{
+  "name": "yaya-youxiao-ai-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "芽芽·幼小AI伴学平台 — 5-8岁不费妈的语文/数学思维/英语/AI入门四合一伴学工作台（兼容智谱免费大模型API）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "server": "node server/index.js",
+    "start": "npm run build && node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
