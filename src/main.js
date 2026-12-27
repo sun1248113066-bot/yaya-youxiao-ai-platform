@@ -1,6 +1,6 @@
 import { FREE_TREASURE_LINKS } from './data/curriculum.js';
 import { loadState, saveState, getSproutStage } from './utils/storage.js';
-import { playChime, speakText, stopSpeaking } from './utils/speech.js';
+import { playChime, speakText, stopSpeaking, setMuted, getMuted } from './utils/speech.js';
 import { setServerAIEnabled } from './utils/aiClient.js';
 import { renderChineseModule } from './modules/chinese.js';
 import { renderMathModule } from './modules/math.js';
@@ -10,13 +10,14 @@ import { openWorksheetModal, openReportPosterModal, openParentSettingsModal } fr
 import yayaMascotImg from './assets/yaya-mascot.jpg';
 
 const state = loadState();
+setMuted(Boolean(state.muted));
 let currentView = 'home'; // 'home' | 'chinese' | 'math' | 'english' | 'ai'
 let remainingSeconds = (state.eyeLimitMinutes || 15) * 60;
 let timerPaused = false;
 let eyeLockActive = false;
 let serverAIReady = false;
 
-// Check if backend free AI proxy is running
+// Check if backend/edge free AI proxy is running
 fetch('/api/health')
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
@@ -70,6 +71,7 @@ function renderApp() {
   if (!root) return;
   const stage = getSproutStage(state.stars);
   const doneCount = Object.values(state.completed).filter(Boolean).length;
+  const muted = getMuted();
 
   root.innerHTML = `
     <header class="topbar">
@@ -83,14 +85,17 @@ function renderApp() {
         </button>
 
         <div class="topbar-tools">
+          <button id="btn-mute-toggle" class="tool-pill" title="一键开关语音与音效">
+            ${muted ? '🔇 已静音' : '🔊 语音开'}
+          </button>
           <button id="btn-timer-toggle" class="tool-pill timer-pill" title="点击暂停/继续护眼计时">
-            <span>👁️ 护眼倒计时</span>
+            <span>👁️ 护眼</span>
             <strong id="timer-readout">${formatTime(remainingSeconds)}</strong>
           </button>
-          <button id="btn-demo-lock" class="tool-pill" title="体验15分钟护眼自动锁屏">🌙 试看护眼锁屏</button>
-          <button id="btn-open-worksheet" class="tool-pill pill-warm">🖨️ A4纸面练习单</button>
+          <button id="btn-demo-lock" class="tool-pill hide-xs" title="体验15分钟护眼自动锁屏">🌙 护眼锁屏</button>
+          <button id="btn-open-worksheet" class="tool-pill pill-warm">🖨️ A4练习单</button>
           <button id="btn-open-poster" class="tool-pill pill-mint">🏆 成长战报</button>
-          <button id="btn-open-settings" class="tool-pill" aria-label="家长设置">⚙️ 家长设置</button>
+          <button id="btn-open-settings" class="tool-pill" aria-label="家长设置">⚙️ 设置</button>
         </div>
       </div>
     </header>
@@ -139,7 +144,6 @@ function handleModuleCallback(navTarget) {
     currentView = 'home';
     renderApp();
   } else {
-    // Update stars/header silently if needed
     updateAiBadge();
   }
 }
@@ -150,11 +154,11 @@ function renderHomeView(container, stage, doneCount) {
       <div class="hero-left">
         <div class="hero-pills">
           <span id="ai-status-pill" class="status-chip">🌱 0成本伴学版</span>
-          <span class="status-chip chip-plain">零广告 · 不费妈 · 省下上万启蒙课</span>
+          <span class="status-chip chip-plain">零广告 · 本地秒发音 · 省下上万启蒙课</span>
         </div>
         <h1>你好呀，${state.childName}！今天选一张任务卡开始 15 分钟探索吧</h1>
         <p class="hero-lead">
-          不用催、不吼娃：<strong>语文描红变绘本</strong> + <strong>数学教笨笨AI改错</strong> + <strong>英语开口小剧场</strong> + <strong>小小AI驯兽师</strong>，学完自动护眼锁屏，一键打印 A4 纸面巩固单。
+          不用催、不吼娃：<strong>20字米字格描红变绘本</strong> + <strong>凑十法/找规律/认钟表</strong> + <strong>12词磨耳朵与开口剧场</strong> + <strong>AI指令魔法/抓虫/编程迷宫</strong>，学完自动护眼锁屏，一键打印 A4 练习单。
         </p>
 
         <div class="hero-progress-strip">
@@ -180,47 +184,47 @@ function renderHomeView(container, stage, doneCount) {
     <section class="quests-section" aria-label="今日四大启蒙任务">
       <div class="section-heading">
         <h2>今日小天地 · 4 张闯关任务卡</h2>
-        <span>大按钮触屏友好 · 平板电脑直接玩</span>
+        <span>大按钮触屏友好 · 平板手机电脑直接玩</span>
       </div>
 
       <div class="quest-grid">
         <article class="quest-card card-chinese ${state.completed.chinese ? 'is-done' : ''}" data-nav="chinese" tabindex="0">
           <div class="quest-top">
-            <span class="quest-time">✍️ 约 3 分钟</span>
+            <span class="quest-time">✍️ 约 3 分钟 · 20高频字</span>
             <span class="quest-state">${state.completed.chinese ? '⭐ 已点亮' : '待探索'}</span>
           </div>
           <h3>语文 · 笔顺描红 & 生字变绘本</h3>
-          <p>专治倒插笔！手写描红错笔温柔提醒，练完生字 AI 当场编成专属睡前冒险故事。</p>
+          <p>专治倒插笔！3大主题 20 个小学核心字米字格描红，支持单笔演示，练完生字 AI 当场编成专属睡前故事。</p>
           <div class="quest-cta">进入语文小天地 →</div>
         </article>
 
         <article class="quest-card card-math ${state.completed.math ? 'is-done' : ''}" data-nav="math" tabindex="0">
           <div class="quest-top">
-            <span class="quest-time">🍎 约 4 分钟</span>
+            <span class="quest-time">🍎 约 4 分钟 · 3大思维</span>
             <span class="quest-state">${state.completed.math ? '⭐ 已点亮' : '待探索'}</span>
           </div>
-          <h3>数学思维 · 教笨笨AI凑十法</h3>
-          <p>告别掰手指！拖动十格阵水果凑满 10，孩子当小老师帮迷糊熊改错 + 互动认钟表。</p>
+          <h3>数学思维 · 凑十法 & 规律侦探</h3>
+          <p>告别掰手指！8 题十格阵教笨笨熊改错 + 6 关图形数列找规律 + 可自由拨针的互动认钟表。</p>
           <div class="quest-cta">去当数学小老师 →</div>
         </article>
 
         <article class="quest-card card-english ${state.completed.english ? 'is-done' : ''}" data-nav="english" tabindex="0">
           <div class="quest-top">
-            <span class="quest-time">🍦 约 4 分钟</span>
+            <span class="quest-time">🍦 约 4 分钟 · 0延迟发音</span>
             <span class="quest-state">${state.completed.english ? '⭐ 已点亮' : '待探索'}</span>
           </div>
-          <h3>英语 · 开口情景小剧场</h3>
-          <p>专治哑巴英语！自然拼读磨耳朵 + 小熊冰淇淋店点单，只要勇敢张嘴就给大赞美。</p>
+          <h3>英语 · 听音找图 & 开口小剧场</h3>
+          <p>3大主题 12 词自然拼读（支持慢速磨耳朵）+ 不识字也能玩的听音找图 + 冰淇淋店/宠物乐园双剧场。</p>
           <div class="quest-cta">去小熊冰淇淋店 →</div>
         </article>
 
         <article class="quest-card card-ai ${state.completed.ai ? 'is-done' : ''}" data-nav="ai" tabindex="0">
           <div class="quest-top">
-            <span class="quest-time">🤖 约 4 分钟</span>
+            <span class="quest-time">🤖 约 4 分钟 · 独家王炸</span>
             <span class="quest-state">${state.completed.ai ? '⭐ 已点亮' : '独家王炸'}</span>
           </div>
-          <h3>AI 入门 · 小小 AI 驯兽师</h3>
-          <p>不输在 AI 起跑线！积木拼指令变出专属绘本画 + 拿放大镜抓出 AI 胡说八道的虫子。</p>
+          <h3>AI 入门 · 驯兽师 & 编程迷宫</h3>
+          <p>625 种积木指令魔法绘本 + 8 题 AI 抓虫防轻信 + 全新 3 关零代码小芽积木编程迷宫！</p>
           <div class="quest-cta">开启 AI 魔法实验 →</div>
         </article>
       </div>
@@ -347,6 +351,15 @@ function bindTopbar() {
   document.querySelector('#brand-home-btn')?.addEventListener('click', () => {
     stopSpeaking();
     currentView = 'home';
+    renderApp();
+  });
+
+  document.querySelector('#btn-mute-toggle')?.addEventListener('click', () => {
+    const nextMuted = !getMuted();
+    setMuted(nextMuted);
+    state.muted = nextMuted;
+    saveState(state);
+    if (!nextMuted) playChime('tap');
     renderApp();
   });
 

@@ -1,7 +1,15 @@
-// Curated 5-8岁 幼小衔接课程与互动数据包（零外链依赖，国内秒开）
+// Rich 5-8岁 幼小衔接全科互动课程包（20汉字 / 8凑十法 / 6规律推理 / 6钟表 / 12英语词+2剧场 / 625种AI魔法+8抓虫+3编程迷宫）
+
+export const HANZI_GROUPS = [
+  { id: 'nature', label: '🌿 自然天地 (8字)' },
+  { id: 'body', label: '👋 身体与人 (7字)' },
+  { id: 'basic', label: '🔢 数字方位 (5字)' },
+];
 
 export const HANZI_LIST = [
+  // 自然天地
   {
+    group: 'nature',
     char: '山',
     pinyin: 'shān',
     meaning: '像三座高高低低的山峰',
@@ -13,6 +21,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '水',
     pinyin: 'shuǐ',
     meaning: '像中间流淌的小溪和两边浪花',
@@ -25,6 +34,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '火',
     pinyin: 'huǒ',
     meaning: '像燃烧跳跃的小火苗',
@@ -37,6 +47,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '日',
     pinyin: 'rì',
     meaning: '像圆圆的太阳公公挂在天空',
@@ -49,6 +60,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '月',
     pinyin: 'yuè',
     meaning: '像夜空中弯弯的月牙船',
@@ -61,6 +73,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '木',
     pinyin: 'mù',
     meaning: '像一棵有树干、树枝和树根的大树',
@@ -73,6 +86,7 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
     char: '田',
     pinyin: 'tián',
     meaning: '像分成四块方方正正的农田',
@@ -86,6 +100,33 @@ export const HANZI_LIST = [
     ],
   },
   {
+    group: 'nature',
+    char: '禾',
+    pinyin: 'hé',
+    meaning: '像沉甸甸低着头的金色禾苗',
+    words: ['禾苗', '青禾', '禾田'],
+    strokes: [
+      { name: '撇', path: [[68, 16], [32, 26]] },
+      { name: '横', path: [[20, 42], [80, 42]] },
+      { name: '竖', path: [[50, 24], [50, 84]] },
+      { name: '撇', path: [[50, 44], [20, 76]] },
+      { name: '捺', path: [[50, 44], [80, 76]] },
+    ],
+  },
+  // 身体与人
+  {
+    group: 'body',
+    char: '人',
+    pinyin: 'rén',
+    meaning: '一撇一捺互相靠着，站得稳稳的',
+    words: ['大人', '人们', '好人'],
+    strokes: [
+      { name: '撇', path: [[52, 18], [44, 54], [20, 82]] },
+      { name: '捺', path: [[48, 46], [82, 82]] },
+    ],
+  },
+  {
+    group: 'body',
     char: '大',
     pinyin: 'dà',
     meaning: '像小朋友张开双臂说“好大呀”',
@@ -97,16 +138,7 @@ export const HANZI_LIST = [
     ],
   },
   {
-    char: '人',
-    pinyin: 'rén',
-    meaning: '一撇一捺互相靠着，站得稳稳的',
-    words: ['大人', '人们', '好人'],
-    strokes: [
-      { name: '撇', path: [[52, 18], [44, 54], [20, 82]] },
-      { name: '捺', path: [[48, 46], [82, 82]] },
-    ],
-  },
-  {
+    group: 'body',
     char: '口',
     pinyin: 'kǒu',
     meaning: '像小朋友张开嘴巴唱歌的样子',
@@ -115,6 +147,117 @@ export const HANZI_LIST = [
       { name: '竖', path: [[24, 26], [24, 74]] },
       { name: '横折', path: [[24, 26], [76, 26], [76, 74]] },
       { name: '横', path: [[26, 72], [74, 72]] },
+    ],
+  },
+  {
+    group: 'body',
+    char: '手',
+    pinyin: 'shǒu',
+    meaning: '像张开的小手掌和手指头',
+    words: ['小手', '拍手', '动手'],
+    strokes: [
+      { name: '撇', path: [[66, 18], [32, 26]] },
+      { name: '横', path: [[26, 42], [74, 42]] },
+      { name: '横', path: [[18, 58], [82, 58]] },
+      { name: '竖钩', path: [[50, 26], [50, 84], [40, 76]] },
+    ],
+  },
+  {
+    group: 'body',
+    char: '目',
+    pinyin: 'mù',
+    meaning: '像竖起来亮晶晶的小眼睛',
+    words: ['目光', '耳目', '题目'],
+    strokes: [
+      { name: '竖', path: [[30, 18], [30, 82]] },
+      { name: '横折', path: [[30, 18], [70, 18], [70, 82]] },
+      { name: '横', path: [[32, 40], [68, 40]] },
+      { name: '横', path: [[32, 60], [68, 60]] },
+      { name: '横', path: [[32, 80], [68, 80]] },
+    ],
+  },
+  {
+    group: 'body',
+    char: '耳',
+    pinyin: 'ěr',
+    meaning: '像认真听故事的小耳朵',
+    words: ['耳朵', '木耳', '耳机'],
+    strokes: [
+      { name: '横', path: [[20, 22], [80, 22]] },
+      { name: '竖', path: [[32, 22], [32, 70]] },
+      { name: '竖', path: [[68, 22], [68, 84]] },
+      { name: '横', path: [[34, 40], [66, 40]] },
+      { name: '横', path: [[34, 56], [66, 56]] },
+      { name: '提', path: [[20, 74], [78, 66]] },
+    ],
+  },
+  {
+    group: 'body',
+    char: '天',
+    pinyin: 'tiān',
+    meaning: '“大”字头顶一片高高的蓝天',
+    words: ['蓝天', '今天', '天气'],
+    strokes: [
+      { name: '横', path: [[24, 26], [76, 26]] },
+      { name: '横', path: [[18, 48], [82, 48]] },
+      { name: '撇', path: [[50, 28], [44, 60], [20, 84]] },
+      { name: '捺', path: [[50, 50], [82, 84]] },
+    ],
+  },
+  // 数字方位
+  {
+    group: 'basic',
+    char: '一',
+    pinyin: 'yī',
+    meaning: '一根平平稳稳的小木棒',
+    words: ['一个', '第一', '一起'],
+    strokes: [{ name: '横', path: [[16, 52], [84, 52]] }],
+  },
+  {
+    group: 'basic',
+    char: '二',
+    pinyin: 'èr',
+    meaning: '上短下长的两根小木棒',
+    words: ['二月', '第二', '十二'],
+    strokes: [
+      { name: '横', path: [[26, 36], [74, 36]] },
+      { name: '横', path: [[16, 68], [84, 68]] },
+    ],
+  },
+  {
+    group: 'basic',
+    char: '三',
+    pinyin: 'sān',
+    meaning: '三根排排坐的小木棒，最下面最长',
+    words: ['三个', '三月', '三心二意'],
+    strokes: [
+      { name: '横', path: [[26, 26], [74, 26]] },
+      { name: '横', path: [[30, 50], [70, 50]] },
+      { name: '横', path: [[16, 74], [84, 74]] },
+    ],
+  },
+  {
+    group: 'basic',
+    char: '上',
+    pinyin: 'shàng',
+    meaning: '小旗子插在地面上面',
+    words: ['上学', '山上', '向上'],
+    strokes: [
+      { name: '竖', path: [[48, 18], [48, 76]] },
+      { name: '横', path: [[50, 44], [76, 44]] },
+      { name: '横', path: [[18, 76], [84, 76]] },
+    ],
+  },
+  {
+    group: 'basic',
+    char: '下',
+    pinyin: 'xià',
+    meaning: '长横像屋顶，小点躲在下面',
+    words: ['下雨', '下面', '下课'],
+    strokes: [
+      { name: '横', path: [[16, 26], [84, 26]] },
+      { name: '竖', path: [[50, 28], [50, 84]] },
+      { name: '点', path: [[54, 46], [74, 58]] },
     ],
   },
 ];
@@ -160,6 +303,46 @@ export const MATH_FEYNMAN_QUESTS = [
     bearQuote: '8 颗星星加 6 颗星星，我数晕啦，好像是 13 颗？',
     options: [13, 14, 15],
   },
+  {
+    id: 'm5',
+    a: 9,
+    b: 6,
+    wrongAnswer: 14,
+    itemIcon: '🍬',
+    itemName: '水果糖',
+    bearQuote: '9 颗水果糖加 6 颗，我算成 14 啦，小老师快帮我用凑十法算一算！',
+    options: [14, 15, 16],
+  },
+  {
+    id: 'm6',
+    a: 7,
+    b: 5,
+    wrongAnswer: 11,
+    itemIcon: '🧁',
+    itemName: '小蛋糕',
+    bearQuote: '7 个小蛋糕加 5 个，我猜是 11 个，怎么感觉少了 1 个呢？',
+    options: [11, 12, 13],
+  },
+  {
+    id: 'm7',
+    a: 8,
+    b: 7,
+    wrongAnswer: 16,
+    itemIcon: '🦕',
+    itemName: '小恐龙',
+    bearQuote: '8 只小恐龙来了 7 位新朋友，一共 16 只对不对呀？',
+    options: [14, 15, 16],
+  },
+  {
+    id: 'm8',
+    a: 9,
+    b: 8,
+    wrongAnswer: 16,
+    itemIcon: '🎈',
+    itemName: '彩气球',
+    bearQuote: '9 个气球加 8 个气球，数不过来啦！是不是 16 个呀？',
+    options: [16, 17, 18],
+  },
 ];
 
 export const CLOCK_QUESTS = [
@@ -167,62 +350,166 @@ export const CLOCK_QUESTS = [
   { hour: 8, minute: 30, label: '8:30（背书包上学）', options: ['8:00', '8:30', '6:30'] },
   { hour: 12, minute: 0, label: '12:00（吃香喷喷午饭）', options: ['12:00', '12:30', '3:00'] },
   { hour: 3, minute: 30, label: '3:30（下午放学啦）', options: ['3:00', '3:30', '6:15'] },
+  { hour: 6, minute: 0, label: '6:00（吃晚饭时间）', options: ['6:00', '6:30', '12:30'] },
+  { hour: 9, minute: 0, label: '9:00（盖被子睡大觉）', options: ['9:00', '9:30', '3:00'] },
 ];
 
-export const ENGLISH_WORDS = [
+export const PATTERN_QUESTS = [
   {
-    word: 'apple',
-    phonics: 'a · p · ple',
-    zh: '苹果',
-    emoji: '🍎',
-    sentence: 'I like red apple.',
-    sentenceZh: '我喜欢红苹果。',
+    id: 'p1',
+    title: '水果排队找规律，问号处应该是谁？',
+    seq: ['🍎', '🍌', '🍎', '🍌', '🍎', '❓'],
+    answer: '🍌',
+    options: ['🍎', '🍌', '🍇'],
+    explain: '规律是「红苹果、黄香蕉」两个一组轮流排队，所以下一个是黄香蕉！',
   },
   {
-    word: 'ice cream',
-    phonics: 'ice · cream',
-    zh: '冰淇淋',
-    emoji: '🍦',
-    sentence: 'One ice cream, please!',
-    sentenceZh: '请给我一个冰淇淋！',
+    id: 'p2',
+    title: '图形魔法阵！下一个应该放什么？',
+    seq: ['🔴', '🔵', '🔵', '🔴', '🔵', '❓'],
+    answer: '🔵',
+    options: ['🔴', '🔵', '🟢'],
+    explain: '规律是「1红、2蓝」三个一组循环，红球后面要跟两个蓝球哦！',
   },
   {
-    word: 'thank you',
-    phonics: 'th · ank · you',
-    zh: '谢谢你',
-    emoji: '🌟',
-    sentence: 'Thank you, little bear!',
-    sentenceZh: '谢谢你，小熊！',
+    id: 'p3',
+    title: '数字青蛙跳荷叶，下一片荷叶是几？',
+    seq: ['2', '4', '6', '8', '❓'],
+    answer: '10',
+    options: ['9', '10', '12'],
+    explain: '青蛙每次往前跳 2 格（+2），8 再加 2 就是 10 啦！',
+  },
+  {
+    id: 'p4',
+    title: '小星星排队，问号里藏着谁？',
+    seq: ['🌙', '⭐', '☀️', '🌙', '⭐', '❓'],
+    answer: '☀️',
+    options: ['🌙', '⭐', '☀️'],
+    explain: '规律是「月亮、星星、太阳」三个一组循环，星星后面是太阳！',
+  },
+  {
+    id: 'p5',
+    title: '小火车车厢编号，最后一节是几号？',
+    seq: ['5', '10', '15', '❓'],
+    answer: '20',
+    options: ['16', '20', '25'],
+    explain: '每次正好加 5（五个五个地数），15 再加 5 就是 20！',
+  },
+  {
+    id: 'p6',
+    title: '花朵数量越变越多，下一盆有几朵？',
+    seq: ['🌸', '🌸🌸', '🌸🌸🌸', '❓'],
+    answer: '🌸🌸🌸🌸',
+    options: ['🌸🌸', '🌸🌸🌸🌸', '🌸🌸🌸🌸🌸'],
+    explain: '每次多长出 1 朵花：1朵 → 2朵 → 3朵 → 4朵！',
   },
 ];
 
-export const ENGLISH_THEATER_STEPS = [
+export const ENGLISH_THEMES = [
   {
-    step: 1,
-    bearEn: 'Hello! Welcome to Bear Ice Cream Shop!',
-    bearZh: '你好呀！欢迎来到小熊冰淇淋店！',
-    kidPromptEn: 'Hello!',
-    kidPromptZh: '勇敢打个招呼：Hello!',
-    keywords: ['hello', 'hi', 'hey'],
-    rewardEmoji: '👋',
+    id: 'food',
+    label: '🍦 美食小店',
+    words: [
+      { word: 'apple', phonics: 'a · p · ple', zh: '苹果', emoji: '🍎', sentence: 'I like red apple.', sentenceZh: '我喜欢红苹果。' },
+      { word: 'ice cream', phonics: 'ice · cream', zh: '冰淇淋', emoji: '🍦', sentence: 'One ice cream, please!', sentenceZh: '请给我一个冰淇淋！' },
+      { word: 'milk', phonics: 'm · i · lk', zh: '牛奶', emoji: '🥛', sentence: 'Drink warm milk.', sentenceZh: '喝一口温牛奶。' },
+      { word: 'cake', phonics: 'c · a · ke', zh: '蛋糕', emoji: '🎂', sentence: 'Yummy birthday cake!', sentenceZh: '好吃的生日蛋糕！' },
+    ],
   },
   {
-    step: 2,
-    bearEn: 'What would you like today?',
-    bearZh: '今天想点什么好吃的呀？',
-    kidPromptEn: 'Ice cream, please!',
-    kidPromptZh: '大声点单：Ice cream, please!',
-    keywords: ['ice', 'cream', 'please', 'apple'],
-    rewardEmoji: '🍦',
+    id: 'animals',
+    label: '🐶 萌宠动物',
+    words: [
+      { word: 'cat', phonics: 'c · a · t', zh: '小猫', emoji: '🐱', sentence: 'Look at the cute cat!', sentenceZh: '看这只可爱的小猫！' },
+      { word: 'dog', phonics: 'd · o · g', zh: '小狗', emoji: '🐶', sentence: 'The dog can run fast.', sentenceZh: '小狗跑得真快。' },
+      { word: 'panda', phonics: 'pan · da', zh: '大熊猫', emoji: '🐼', sentence: 'Panda loves bamboo.', sentenceZh: '大熊猫最爱吃竹子。' },
+      { word: 'duck', phonics: 'd · u · ck', zh: '小鸭子', emoji: '🦆', sentence: 'Yellow duck can swim.', sentenceZh: '小黄鸭会游泳。' },
+    ],
   },
   {
-    step: 3,
-    bearEn: 'Here you are! Yummy strawberry ice cream!',
-    bearZh: '给你！香喷喷的草莓冰淇淋做好啦！',
-    kidPromptEn: 'Thank you!',
-    kidPromptZh: '礼貌说谢谢：Thank you!',
-    keywords: ['thank', 'thanks', 'you'],
-    rewardEmoji: '🎉',
+    id: 'daily',
+    label: '🌈 日常礼貌',
+    words: [
+      { word: 'hello', phonics: 'hel · lo', zh: '你好', emoji: '👋', sentence: 'Hello, my good friend!', sentenceZh: '你好呀，我的好朋友！' },
+      { word: 'thank you', phonics: 'th · ank · you', zh: '谢谢你', emoji: '🌟', sentence: 'Thank you, little bear!', sentenceZh: '谢谢你，小熊！' },
+      { word: 'sun', phonics: 's · u · n', zh: '太阳', emoji: '☀️', sentence: 'The sun is bright!', sentenceZh: '太阳公公真明亮！' },
+      { word: 'rainbow', phonics: 'rain · bow', zh: '彩虹', emoji: '🌈', sentence: 'I see a rainbow!', sentenceZh: '我看见一道彩虹！' },
+    ],
+  },
+];
+
+export const ENGLISH_WORDS = ENGLISH_THEMES[0].words;
+
+export const ENGLISH_THEATERS = [
+  {
+    id: 'icecream',
+    title: '🍦 小熊冰淇淋店',
+    npcAvatar: '🐻‍❄️',
+    npcName: '熊老板',
+    progressLabels: ['🧇 甜筒', '🍓 冰淇淋球', '✨ 彩虹星星'],
+    winIcon: '🍦✨',
+    winTitle: '成功用英文买到了草莓冰淇淋！',
+    steps: [
+      {
+        step: 1,
+        bearEn: 'Hello! Welcome to Bear Ice Cream Shop!',
+        bearZh: '你好呀！欢迎来到小熊冰淇淋店！',
+        kidPromptEn: 'Hello!',
+        kidPromptZh: '勇敢打个招呼：Hello!',
+        keywords: ['hello', 'hi', 'hey'],
+      },
+      {
+        step: 2,
+        bearEn: 'What would you like today?',
+        bearZh: '今天想点什么好吃的呀？',
+        kidPromptEn: 'Ice cream, please!',
+        kidPromptZh: '大声点单：Ice cream, please!',
+        keywords: ['ice', 'cream', 'please', 'cake', 'apple'],
+      },
+      {
+        step: 3,
+        bearEn: 'Here you are! Yummy strawberry ice cream!',
+        bearZh: '给你！香喷喷的草莓冰淇淋做好啦！',
+        kidPromptEn: 'Thank you!',
+        kidPromptZh: '礼貌说谢谢：Thank you!',
+        keywords: ['thank', 'thanks', 'you'],
+      },
+    ],
+  },
+  {
+    id: 'petshop',
+    title: '🐾 魔法宠物乐园',
+    npcAvatar: '🦊',
+    npcName: '狐狸园长',
+    progressLabels: ['🐾 进园打招呼', '🐱 挑选萌宠', '💖 抱抱回家'],
+    winIcon: '🐱🎉',
+    winTitle: '成功用英文认识了新萌宠小伙伴！',
+    steps: [
+      {
+        step: 1,
+        bearEn: 'Good morning! Welcome to Magic Pet Park!',
+        bearZh: '早上好！欢迎来到魔法宠物乐园！',
+        kidPromptEn: 'Good morning!',
+        kidPromptZh: '礼貌问好：Good morning!',
+        keywords: ['good', 'morning', 'hello', 'hi'],
+      },
+      {
+        step: 2,
+        bearEn: 'Which pet do you like? A cat or a dog?',
+        bearZh: '你喜欢哪只小动物呀？小猫还是小狗？',
+        kidPromptEn: 'I like the cat!',
+        kidPromptZh: '说出喜欢的动物：I like the cat!',
+        keywords: ['like', 'cat', 'dog', 'panda'],
+      },
+      {
+        step: 3,
+        bearEn: 'Meow! The cute cat loves you too! Bye-bye!',
+        bearZh: '喵呜！可爱的小猫也喜欢你！再见啦！',
+        kidPromptEn: 'Bye-bye!',
+        kidPromptZh: '挥手道别：Bye-bye!',
+        keywords: ['bye', 'goodbye', 'see', 'thank'],
+      },
+    ],
   },
 ];
 
@@ -231,21 +518,29 @@ export const AI_PROMPT_SLOTS = {
     { id: 'cat', label: '橘色小猫', emoji: '🐱', color: '#FF9F43' },
     { id: 'dino', label: '绿色小恐龙', emoji: '🦖', color: '#2AB789' },
     { id: 'bunny', label: '长耳小兔', emoji: '🐰', color: '#FF7A90' },
+    { id: 'panda', label: '圆滚滚熊猫', emoji: '🐼', color: '#4A5568' },
+    { id: 'fox', label: '聪明小狐狸', emoji: '🦊', color: '#E86A4A' },
   ],
   outfit: [
     { id: 'astro', label: '戴着宇航员头盔', emoji: '👨‍🚀', badge: '宇航头盔' },
     { id: 'cape', label: '披着超人红斗篷', emoji: '🦸', badge: '超人斗篷' },
     { id: 'chef', label: '戴着白色厨师帽', emoji: '👨‍🍳', badge: '小小厨师帽' },
+    { id: 'wizard', label: '戴着星星魔法帽', emoji: '🧙', badge: '魔法尖尖帽' },
+    { id: 'crown', label: '戴着金色小皇冠', emoji: '👑', badge: '闪亮皇冠' },
   ],
   place: [
     { id: 'moon', label: '在弯弯的月球上', emoji: '🌙', bg: '#2B3A67', accent: '#FFE66D' },
     { id: 'ocean', label: '在亮晶晶的海底城堡', emoji: '🌊', bg: '#1D7898', accent: '#7CE8FF' },
     { id: 'rainbow', label: '在软绵绵的彩虹云端', emoji: '🌈', bg: '#5B9DF9', accent: '#FFD166' },
+    { id: 'forest', label: '在萤火虫魔法森林里', emoji: '🌲', bg: '#265947', accent: '#A7F3D0' },
+    { id: 'snow', label: '在童话冰雪城堡前', emoji: '❄️', bg: '#3B6E9C', accent: '#E0F2FE' },
   ],
   action: [
     { id: 'melon', label: '大口吃冰西瓜', emoji: '🍉' },
     { id: 'train', label: '开着神奇小火车', emoji: '🚂' },
     { id: 'firework', label: '放五彩泡泡烟花', emoji: '🎆' },
+    { id: 'guitar', label: '弹吉他开演唱会', emoji: '🎸' },
+    { id: 'rocket', label: '放飞迷你小火箭', emoji: '🚀' },
   ],
 };
 
@@ -277,6 +572,76 @@ export const AI_BUG_QUIZZES = [
     isFake: true,
     truth: '抓虫成功！金鱼没有眼皮，所以它睡觉的时候眼睛也是睁得大大的哦！',
     hint: '仔细观察过鱼缸里的小金鱼吗？它有眼皮吗？',
+  },
+  {
+    id: 'bug5',
+    statement: '“大熊猫最爱吃新鲜的竹子，它是我国的国宝。”',
+    isFake: false,
+    truth: '答对啦！这句话完全是真的，大熊猫确实最爱吃竹子！',
+    hint: '去动物园看过胖乎乎的大熊猫抱着什么啃吗？',
+  },
+  {
+    id: 'bug6',
+    statement: '“长颈鹿之所以脖子长，是因为它每天都在水里当潜水艇！”',
+    isFake: true,
+    truth: '哈哈抓到糊涂虫！长颈鹿住在陆地草原上，长脖子是为了吃到高高树梢上的嫩叶子。',
+    hint: '长颈鹿住在大草原还是大海里？',
+  },
+  {
+    id: 'bug7',
+    statement: '“小蜘蛛一共有 8 条腿，比 6 条腿的小蚂蚁多 2 条腿。”',
+    isFake: false,
+    truth: '小科学家真棒！昆虫（蚂蚁、蜜蜂）是 6 条腿，蜘蛛是 8 条腿，AI 这次说对啦！',
+    hint: '数一数：蜘蛛一边 4 条腿，两边合起来是 8 条腿哦。',
+  },
+  {
+    id: 'bug8',
+    statement: '“到了冬天，冰块放进热汤里会越变越大，永远不会融化！”',
+    isFake: true,
+    truth: '破案啦！冰块遇到热会吸热融化成水，才不会越变越大呢！',
+    hint: '夏天吃冰棍，太热的时候冰棍会怎么样？',
+  },
+];
+
+// 零代码积木编程迷宫关卡（4x4 网格，面向：0=右, 1=下, 2=左, 3=上）
+export const CODING_MAZE_LEVELS = [
+  {
+    id: 'lv1',
+    title: '第 1 关：直线出发拿星星',
+    tip: '小芽面朝右边，点 3 次「⬆️ 向前走 1 步」就能吃到星星啦！',
+    size: 4,
+    start: { x: 0, y: 1, dir: 0 },
+    goal: { x: 3, y: 1 },
+    walls: [
+      [1, 0],
+      [2, 2],
+    ],
+  },
+  {
+    id: 'lv2',
+    title: '第 2 关：学会向右转弯',
+    tip: '走到拐角后，先「↪️ 向右转」，再继续往前走！',
+    size: 4,
+    start: { x: 0, y: 0, dir: 0 },
+    goal: { x: 2, y: 2 },
+    walls: [
+      [0, 1],
+      [1, 1],
+      [3, 0],
+    ],
+  },
+  {
+    id: 'lv3',
+    title: '第 3 关：绕过小石头山',
+    tip: '前方有石头挡路！试试「前进 → 右转 → 前进 → 左转 → 前进」！',
+    size: 4,
+    start: { x: 0, y: 1, dir: 0 },
+    goal: { x: 3, y: 2 },
+    walls: [
+      [2, 1],
+      [0, 2],
+      [1, 3],
+    ],
   },
 ];
 

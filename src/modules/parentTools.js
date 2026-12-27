@@ -195,19 +195,19 @@ export function openReportPosterModal(state) {
         <div class="poster-stats">
           <div class="poster-stat-item">
             <span class="p-label">✍️ 语文生字</span>
-            <strong>${state.practicedChars.slice(-5).join('、') || '山、水、日'}</strong>
+            <strong>${state.practicedChars.slice(-6).join('、') || '山、水、日'}</strong>
           </div>
           <div class="poster-stat-item">
-            <span class="p-label">🍎 数学凑十法</span>
-            <strong>帮笨笨熊改错 ${state.mathSolved} 题</strong>
+            <span class="p-label">🍎 数学思维</span>
+            <strong>改错 ${state.mathSolved} 题 · 破规律 ${state.patternsSolved || 0} 关</strong>
           </div>
           <div class="poster-stat-item">
-            <span class="p-label">🍦 英语开口</span>
-            <strong>${state.englishSpoken.length ? state.englishSpoken.join(' / ') : (state.completed.english ? '已完成开口跟读' : '待探索')}</strong>
+            <span class="p-label">🍦 英语启蒙</span>
+            <strong>${state.englishSpoken.length ? state.englishSpoken.slice(-2).join(' / ') : state.englishQuizScore ? `听音答对 ${state.englishQuizScore} 题` : '待探索'}</strong>
           </div>
           <div class="poster-stat-item">
-            <span class="p-label">🤖 AI 小驯兽师</span>
-            <strong>抓出 ${state.aiBugsCaught} 只 AI 糊涂虫</strong>
+            <span class="p-label">🤖 AI & 编程</span>
+            <strong>抓虫 ${state.aiBugsCaught} 只 · 迷宫 ${state.mazeCleared || 0} 关</strong>
           </div>
         </div>
 
@@ -221,7 +221,7 @@ export function openReportPosterModal(state) {
         }
 
         <div class="poster-footer">
-          <span>不吼娃 · 护眼睛 · 零广告 · AI时代启蒙小天地</span>
+          <span>${state.posterFooterTag || '不吼娃 · 护眼睛 · 零广告 · AI时代启蒙小天地'}</span>
         </div>
       </div>
 
@@ -292,9 +292,9 @@ function downloadPosterPng(state, stage, today, completedCount) {
   // 4 stat boxes
   const items = [
     ['✍️ 语文笔顺描红', state.practicedChars.slice(-6).join(' · ') || '山 · 水 · 日', '#FFF1EC', '#C84B2C'],
-    ['🍎 数学思维凑十法', `当小老师帮笨笨熊改错 ${state.mathSolved} 题`, '#ECFBF5', '#157A5D'],
-    ['🍦 英语开口剧场', state.englishSpoken.length ? state.englishSpoken.join(' / ') : '完成自然拼读跟读', '#EEF5FF', '#1F5EC4'],
-    ['🤖 AI 小小驯兽师', `抓出 ${state.aiBugsCaught} 只 AI 糊涂虫`, '#FFF8E6', '#B37400'],
+    ['🍎 数学思维启蒙', `凑十法改错 ${state.mathSolved} 题 · 破规律 ${state.patternsSolved || 0} 关`, '#ECFBF5', '#157A5D'],
+    ['🍦 英语开口磨耳朵', state.englishSpoken.length ? state.englishSpoken.slice(-2).join(' / ') : state.englishQuizScore ? `听音辨图答对 ${state.englishQuizScore} 题` : '待探索', '#EEF5FF', '#1F5EC4'],
+    ['🤖 AI 驯兽师 & 编程', `抓出 ${state.aiBugsCaught} 只虫 · 编程迷宫 ${state.mazeCleared || 0} 关`, '#FFF8E6', '#B37400'],
   ];
 
   items.forEach(([title, val, bg, accent], idx) => {
@@ -324,8 +324,8 @@ function downloadPosterPng(state, stage, today, completedCount) {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#8C8175';
-  ctx.font = '20px sans-serif';
-  ctx.fillText('不吼娃 · 护眼睛 · 零广告 · 免费开源AI伴学工作台', 380, 946);
+  ctx.font = '19px sans-serif';
+  ctx.fillText((state.posterFooterTag || '不吼娃 · 护眼睛 · 零广告 · 免费开源AI伴学工作台').slice(0, 34), 380, 946);
 
   const link = document.createElement('a');
   link.download = `芽芽AI成长战报-${state.childName}-${today}.png`;
@@ -360,7 +360,7 @@ export function openParentSettingsModal(state, onSave) {
       <div class="modal-header">
         <div>
           <h3>⚙️ 家长控制台 & 免费大模型设置</h3>
-          <p class="modal-sub">定制宝贝昵称、护眼时长，或填入智谱永久免费 API Key 解锁实时 AI 互动。</p>
+          <p class="modal-sub">定制宝贝昵称、护眼时长、战报底部签名，或填入智谱永久免费 API Key 解锁实时 AI。</p>
         </div>
         <button id="btn-close-modal" class="btn-icon-close" aria-label="关闭">✕</button>
       </div>
@@ -384,6 +384,11 @@ export function openParentSettingsModal(state, onSave) {
             <option value="15" ${state.eyeLimitMinutes === 15 ? 'selected' : ''}>15 分钟（推荐黄金时长）</option>
             <option value="20" ${state.eyeLimitMinutes === 20 ? 'selected' : ''}>20 分钟（小学低年级）</option>
           </select>
+        </label>
+
+        <label>
+          成长战报底部签名（可填你的小红书/公众号/亲子口号，晒图自带引流！）
+          <input id="set-poster-tag" type="text" maxlength="34" value="${state.posterFooterTag || ''}" placeholder="如：小红书搜「芽芽伴学」免费领A4字帖" />
         </label>
 
         <div class="ai-config-box">
@@ -442,8 +447,11 @@ export function openParentSettingsModal(state, onSave) {
     state.stars = 0;
     state.completed = { chinese: false, math: false, english: false, ai: false };
     state.mathSolved = 0;
+    state.patternsSolved = 0;
     state.englishSpoken = [];
+    state.englishQuizScore = 0;
     state.aiBugsCaught = 0;
+    state.mazeCleared = 0;
     saveState(state);
     onSave?.();
     overlay.remove();
@@ -453,6 +461,8 @@ export function openParentSettingsModal(state, onSave) {
     state.childName = overlay.querySelector('#set-child-name')?.value.trim() || '乐乐';
     state.childAge = Number(overlay.querySelector('#set-child-age')?.value) || 6;
     state.eyeLimitMinutes = Number(overlay.querySelector('#set-eye-min')?.value) || 15;
+    state.posterFooterTag =
+      overlay.querySelector('#set-poster-tag')?.value.trim() || '芽芽·幼小AI伴学平台（零广告 · 不费妈 · 15分钟护眼）';
     state.aiConfig = {
       baseUrl: overlay.querySelector('#set-ai-url')?.value.trim() || 'https://open.bigmodel.cn/api/paas/v4',
       model: overlay.querySelector('#set-ai-model')?.value.trim() || 'glm-4-flash-250414',

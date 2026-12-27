@@ -2053,7 +2053,323 @@ button, input, select {
   }
 }
 
+/* New Enriched Components Styles */
+.module-shell {
+  scroll-margin-top: 84px;
+}
+
+.split-formula-pill {
+  text-align: center;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #E8F8F2;
+  border: 1.5px dashed var(--math);
+  color: var(--math-dark);
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.pattern-title {
+  margin: 0 0 18px;
+  font-size: 20px;
+}
+
+.pattern-seq-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.pattern-tile {
+  min-width: 66px;
+  height: 66px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: #FFFDF9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.pattern-tile.is-question {
+  border-style: dashed;
+  border-color: var(--math);
+  background: var(--math-soft);
+  color: var(--math-dark);
+}
+
+.clock-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.clock-free-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* English Toolbar & Listen Quiz */
+.en-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.speed-toggle-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-engine-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.phonics-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.phonics-card {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  gap: 10px;
+}
+
+.phonics-card.is-speaking,
+.is-speaking {
+  border-color: var(--english) !important;
+  box-shadow: 0 0 0 3px rgba(44, 115, 232, 0.2) !important;
+}
+
+.phonics-main-tap {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.phonics-sent-btn {
+  background: var(--english-soft);
+  border: 1px solid #D3E4FF;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--english-dark);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.phonics-sent-btn small {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.listen-play-banner {
+  text-align: center;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: var(--english-soft);
+  margin-bottom: 16px;
+}
+
+.listen-sub-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.listen-options-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.listen-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 10px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--shadow-block);
+  transition: transform 0.12s ease;
+}
+
+.listen-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--english);
+}
+
+.listen-card.correct-card {
+  border-color: var(--math);
+  background: var(--math-soft);
+}
+
+.listen-emoji { font-size: 44px; line-height: 1.1; }
+.listen-zh { font-size: 14px; font-weight: 700; color: var(--ink); }
+.listen-en-reveal { font-size: 13px; font-weight: 900; color: var(--math-dark); }
+
+/* AI Coding Maze */
+.maze-layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.maze-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--surface-soft);
+  border: 1.5px solid var(--border);
+}
+
+.maze-cell {
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1.5px solid #EAE1D3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.maze-wall {
+  background: #E7DFD3;
+  border-color: #D2C7B7;
+}
+
+.maze-bot {
+  background: var(--ai-soft);
+  border-color: var(--ai);
+}
+
+.maze-goal {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+}
+
+.bot-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-size: 24px;
+}
+
+.bot-chip small {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.maze-palette-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.maze-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cmd-btn {
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 2px solid #BFD7FF;
+  background: var(--english-soft);
+  color: var(--english-dark);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #C5DAFF;
+}
+
+.cmd-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.program-queue {
+  min-height: 68px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #FFFDF7;
+  border: 1.5px dashed #D8C7AD;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.prog-block {
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--ai-soft);
+  border: 1px solid #F2C97D;
+  color: var(--ai-dark);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.prog-empty {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.maze-status {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--math-soft);
+  color: var(--math-dark);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.maze-run-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 /* Responsive */
+@media (max-width: 900px) {
+  .phonics-grid-4,
+  .listen-options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .maze-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 860px) {
   .hero-card,
   .chinese-grid,
@@ -2070,6 +2386,9 @@ button, input, select {
 }
 
 @media (max-width: 600px) {
+  .hide-xs {
+    display: none;
+  }
   .quest-grid,
   .treasure-grid,
   .phonics-grid,
@@ -2082,5 +2401,9 @@ button, input, select {
   }
   .topbar-inner {
     padding: 10px 14px;
+  }
+  .tool-pill {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 }

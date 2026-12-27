@@ -1,6 +1,6 @@
-// Persistent localStorage state for child profile, daily quests, rewards, and optional free AI API key
+// Persistent localStorage state for child profile, daily quests, rewards, mute state, and AI API key
 
-const STORAGE_KEY = 'yaya_youxiao_ai_v1';
+const STORAGE_KEY = 'yaya_youxiao_ai_v2';
 
 function todayStr() {
   const d = new Date();
@@ -16,6 +16,7 @@ export function getDefaultState() {
     childName: '乐乐',
     childAge: 6,
     eyeLimitMinutes: 15,
+    muted: false,
     stars: 0,
     completed: {
       chinese: false,
@@ -25,12 +26,16 @@ export function getDefaultState() {
     },
     practicedChars: ['山', '水', '日'],
     mathSolved: 0,
+    patternsSolved: 0,
     englishSpoken: [],
+    englishQuizScore: 0,
     aiBugsCaught: 0,
+    mazeCleared: 0,
     latestStory: '',
     latestMagicPrompt: '',
     latestMagicStory: '',
     customPrintChars: '山水火日月木',
+    posterFooterTag: '芽芽·幼小AI伴学平台（零广告 · 不费妈 · 每天15分钟护眼启蒙）',
     rewards: [
       { id: 'r1', title: '周末去公园挖沙 30 分钟', cost: 4, redeemed: false },
       { id: 'r2', title: '今晚睡前多听 1 个绘本故事', cost: 2, redeemed: false },
@@ -46,7 +51,7 @@ export function getDefaultState() {
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yaya_youxiao_ai_v1');
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw);
     const defaults = getDefaultState();
