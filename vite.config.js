@@ -12,6 +12,6 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    assetsInlineLimit: 20480,
+    assetsInlineLimit: 35840,
   },
 });

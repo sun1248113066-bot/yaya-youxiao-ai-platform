@@ -1,5 +1,5 @@
 import { AI_PROMPT_SLOTS, AI_BUG_QUIZZES, CODING_MAZE_LEVELS } from '../data/curriculum.js';
-import { playChime, speakText } from '../utils/speech.js';
+import { playAudioKey, playChime, speakText } from '../utils/speech.js';
 import { requestAI } from '../utils/aiClient.js';
 import { markModuleDone, saveState } from '../utils/storage.js';
 
@@ -35,7 +35,6 @@ function renderMagicSceneSvg(hero, outfit, place, action) {
       <polygon points="282,165 256,165 269,88" fill="#183F32" />
       <circle cx="96" cy="58" r="4" fill="#FDE68A" opacity="0.9" />
       <circle cx="236" cy="48" r="5" fill="#FDE68A" opacity="0.9" />
-      <circle cx="268" cy="96" r="3.5" fill="#FDE68A" opacity="0.85" />
       <rect x="0" y="160" width="320" height="40" fill="#2F6F57" />
     `;
   } else if (place.id === 'snow') {
@@ -43,9 +42,7 @@ function renderMagicSceneSvg(hero, outfit, place, action) {
       <polygon points="20,170 72,72 124,170" fill="#A5D8FF" opacity="0.55" />
       <polygon points="210,170 264,66 315,170" fill="#A5D8FF" opacity="0.55" />
       <circle cx="48" cy="40" r="3" fill="#FFF" />
-      <circle cx="112" cy="52" r="3.5" fill="#FFF" />
       <circle cx="222" cy="36" r="3" fill="#FFF" />
-      <circle cx="288" cy="58" r="3.5" fill="#FFF" />
       <ellipse cx="160" cy="184" rx="165" ry="32" fill="#F1F8FF" />
     `;
   } else {
@@ -65,10 +62,9 @@ function renderMagicSceneSvg(hero, outfit, place, action) {
   if (outfit.id === 'astro') {
     outfitOverlay = `<circle cx="152" cy="110" r="45" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="4" />`;
   } else if (outfit.id === 'cape') {
-    outfitOverlay = `<path d="M122 118 L92 158 L152 148 Z" fill="#E84A4A" opacity="0.94" />`;
+    outfitOverlay = `<path d="M122 118 L92 158 L152 148 Z" fill="#C95437" opacity="0.94" />`;
   } else if (outfit.id === 'wizard') {
-    outfitOverlay = `<polygon points="152,32 126,76 178,76" fill="#4C51BF" stroke="#FFE66D" stroke-width="2.5" />
-                     <circle cx="152" cy="56" r="4" fill="#FFE66D" />`;
+    outfitOverlay = `<polygon points="152,32 126,76 178,76" fill="#4C51BF" stroke="#FFE66D" stroke-width="2.5" />`;
   } else if (outfit.id === 'crown') {
     outfitOverlay = `<polygon points="130,74 136,52 146,66 152,48 158,66 168,52 174,74" fill="#FFB830" stroke="#B7791F" stroke-width="2" />`;
   } else {
@@ -80,30 +76,26 @@ function renderMagicSceneSvg(hero, outfit, place, action) {
 
   return `
     <svg viewBox="0 0 320 195" class="magic-scene-svg" role="img" aria-label="AI魔法绘本插画">
-      <rect width="320" height="195" rx="18" fill="${skyBg}" />
+      <rect width="320" height="195" rx="16" fill="${skyBg}" />
       ${bgDecor}
-      <circle cx="152" cy="112" r="42" fill="#FFFDF5" opacity="0.92" />
-      <circle cx="222" cy="122" r="24" fill="rgba(255,253,245,0.82)" />
+      <circle cx="152" cy="112" r="42" fill="#FFFDF5" opacity="0.94" />
+      <circle cx="222" cy="122" r="24" fill="rgba(255,253,245,0.88)" />
       ${outfitOverlay}
       <text x="152" y="130" text-anchor="middle" font-size="54">${hero.emoji}</text>
       <text x="222" y="134" text-anchor="middle" font-size="34">${action.emoji}</text>
-      <rect x="14" y="14" width="102" height="24" rx="12" fill="rgba(255,255,255,0.92)" />
-      <text x="65" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#2B2620">${outfit.badge}</text>
+      <rect x="14" y="14" width="94" height="24" rx="12" fill="rgba(255,255,255,0.92)" />
+      <text x="61" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#231F1B">${outfit.badge}</text>
       <circle cx="290" cy="26" r="10" fill="${accent}" opacity="0.9" />
     </svg>
   `;
 }
 
-const DIR_ARROWS = ['➡️', '⬇️', '⬅️', '⬆️'];
-const DIR_DELTAS = [
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [0, -1],
-];
+const DIR_LABELS = ['右', '下', '左', '上'];
+const DIR_ARROWS = ['→', '↓', '←', '↑'];
+const DIR_DELTAS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 export function renderAiLabModule(container, state, onProgressChange) {
-  let subTab = 'prompt'; // 'prompt' | 'detective' | 'maze'
+  let subTab = 'prompt';
   const selected = {
     hero: AI_PROMPT_SLOTS.hero[0],
     outfit: AI_PROMPT_SLOTS.outfit[0],
@@ -118,7 +110,6 @@ export function renderAiLabModule(container, state, onProgressChange) {
   let quizIdx = 0;
   let quizFeedback = null;
 
-  // Coding maze state
   let mazeIdx = 0;
   let program = [];
   let botPos = { ...CODING_MAZE_LEVELS[0].start };
@@ -139,17 +130,17 @@ export function renderAiLabModule(container, state, onProgressChange) {
       <div class="module-shell">
         <div class="module-header">
           <div>
-            <span class="subject-tag tag-ai">AI 入门 · 指令魔法(625种) + AI抓虫(8题) + 零代码编程迷宫</span>
-            <h2>5–8 岁真正听得懂的 AI 与编程启蒙</h2>
-            <p class="module-sub">赢在 AI 时代起跑线：① 清晰下指令（Prompt） ② 抓出 AI 幻觉（批判思维） ③ 积木编程序（计算思维）。</p>
+            <span class="subject-tag tag-ai">AI 素养实验室 · 指令魔法 / 防轻信训练 / 编程迷宫</span>
+            <h2>赢在 AI 时代起跑线：不做只会死记硬背的孩子</h2>
+            <p class="module-sub">帮 5–8 岁孩子建立三大核心底层能力：把指令说清楚（Prompt）、敢质疑 AI（批判思维）、用积木编程序（计算思维）。</p>
           </div>
-          <button id="btn-back-home-ai" class="btn-ghost">← 返回小天地</button>
+          <button id="btn-back-home-ai" class="btn-ghost">返回工作台</button>
         </div>
 
         <div class="subtab-row">
-          <button class="subtab-btn ${subTab === 'prompt' ? 'active' : ''}" data-tab="prompt">🪄 指令魔法师</button>
-          <button class="subtab-btn ${subTab === 'detective' ? 'active' : ''}" data-tab="detective">🔍 AI 抓虫小侦探</button>
-          <button class="subtab-btn ${subTab === 'maze' ? 'active' : ''}" data-tab="maze">🤖 小芽编程迷宫</button>
+          <button class="subtab-btn ${subTab === 'prompt' ? 'active' : ''}" data-tab="prompt">指令魔法师（625种）</button>
+          <button class="subtab-btn ${subTab === 'detective' ? 'active' : ''}" data-tab="detective">AI 抓虫侦探（8关）</button>
+          <button class="subtab-btn ${subTab === 'maze' ? 'active' : ''}" data-tab="maze">小芽编程迷宫（4关）</button>
         </div>
 
         ${subTab === 'prompt' ? renderPromptView() : subTab === 'detective' ? renderDetectiveView() : renderMazeView()}
@@ -159,83 +150,72 @@ export function renderAiLabModule(container, state, onProgressChange) {
   }
 
   function renderPromptView() {
-    const promptSentence = `请变出一只「${selected.outfit.label}」的「${selected.hero.label}」，「${selected.place.label}」「${selected.action.label}」！`;
+    const promptSentence = `请变出一只戴着「${selected.outfit.label}」的「${selected.hero.label}」，在「${selected.place.label}」「${selected.action.label}」`;
     return `
       <div class="ai-magic-grid">
         <div class="card-panel">
           <div class="prompt-compare-bar">
-            <span class="compare-bad">❌ 模糊指令：“画一只动物” → AI 一脸懵</span>
-            <span class="compare-good">✅ 魔法公式：主角 + 装扮 + 地点 + 动作（共 625 种组合！）</span>
+            <span class="compare-bad">模糊指令：“画个小动物” → AI 听不懂</span>
+            <span class="compare-good">清晰公式：主角 + 装扮 + 地点 + 动作</span>
           </div>
 
           <div class="slot-group">
-            <label>1. 选主角</label>
+            <label>1. 选择主角</label>
             <div class="slot-chips">
-              ${AI_PROMPT_SLOTS.hero
-                .map((o) => `<button class="slot-chip ${selected.hero.id === o.id ? 'active' : ''}" data-slot="hero" data-id="${o.id}">${o.emoji} ${o.label}</button>`)
-                .join('')}
+              ${AI_PROMPT_SLOTS.hero.map((o) => `<button class="slot-chip ${selected.hero.id === o.id ? 'active' : ''}" data-slot="hero" data-id="${o.id}">${o.label}</button>`).join('')}
             </div>
           </div>
 
           <div class="slot-group">
-            <label>2. 选装扮</label>
+            <label>2. 选择装扮</label>
             <div class="slot-chips">
-              ${AI_PROMPT_SLOTS.outfit
-                .map((o) => `<button class="slot-chip ${selected.outfit.id === o.id ? 'active' : ''}" data-slot="outfit" data-id="${o.id}">${o.emoji} ${o.label}</button>`)
-                .join('')}
+              ${AI_PROMPT_SLOTS.outfit.map((o) => `<button class="slot-chip ${selected.outfit.id === o.id ? 'active' : ''}" data-slot="outfit" data-id="${o.id}">${o.label}</button>`).join('')}
             </div>
           </div>
 
           <div class="slot-group">
-            <label>3. 选地点</label>
+            <label>3. 选择地点</label>
             <div class="slot-chips">
-              ${AI_PROMPT_SLOTS.place
-                .map((o) => `<button class="slot-chip ${selected.place.id === o.id ? 'active' : ''}" data-slot="place" data-id="${o.id}">${o.emoji} ${o.label}</button>`)
-                .join('')}
+              ${AI_PROMPT_SLOTS.place.map((o) => `<button class="slot-chip ${selected.place.id === o.id ? 'active' : ''}" data-slot="place" data-id="${o.id}">${o.label}</button>`).join('')}
             </div>
           </div>
 
           <div class="slot-group">
-            <label>4. 选动作</label>
+            <label>4. 选择动作</label>
             <div class="slot-chips">
-              ${AI_PROMPT_SLOTS.action
-                .map((o) => `<button class="slot-chip ${selected.action.id === o.id ? 'active' : ''}" data-slot="action" data-id="${o.id}">${o.emoji} ${o.label}</button>`)
-                .join('')}
+              ${AI_PROMPT_SLOTS.action.map((o) => `<button class="slot-chip ${selected.action.id === o.id ? 'active' : ''}" data-slot="action" data-id="${o.id}">${o.label}</button>`).join('')}
             </div>
           </div>
 
           <div class="live-prompt-preview">
-            <div class="live-prompt-label">你拼好的魔法指令（Prompt）：</div>
+            <div class="live-prompt-label">当前拼出的完整指令（Prompt）：</div>
             <p>${promptSentence}</p>
           </div>
 
-          <button id="btn-cast-prompt" class="btn-primary btn-ai btn-full">🪄 发射魔法指令！看看 AI 变出什么</button>
+          <button id="btn-cast-prompt" class="btn-primary btn-ai btn-full">发射魔法指令生成作品</button>
         </div>
 
         <div class="card-panel magic-output-panel">
-          <h3>🎨 你的 AI 专属魔法作品</h3>
+          <h3>专属 AI 魔法作品</h3>
           <div class="magic-stage">
             ${
               magicLaunched
                 ? renderMagicSceneSvg(selected.hero, selected.outfit, selected.place, selected.action)
-                : `<div class="magic-empty-art">✨ 选好左边 4 块积木，点击「发射魔法指令」，立刻点亮你的专属绘本画面！</div>`
+                : `<div class="magic-empty-art">选好左侧 4 组词卡，点击发射指令，即可点亮专属插画与故事</div>`
             }
           </div>
 
           <div id="magic-story-box" class="story-result-box ${magicStory ? '' : 'empty'}">
             ${
               magicStory
-                ? magicStory
-                    .split(/\n+/)
-                    .map((p) => `<p>${p}</p>`)
-                    .join('')
-                : '<p class="story-placeholder">小芽会根据你拼出的精确指令，为你现场创作专属画面与小故事！</p>'
+                ? magicStory.split(/\n+/).map((p) => `<p>${p}</p>`).join('')
+                : '<p class="story-placeholder">小芽会根据你拼出的精确指令，为你现场创作一段绘本故事。</p>'
             }
           </div>
 
           <div class="story-footer-actions">
-            <button id="btn-read-magic" class="btn-soft" ${magicStory ? '' : 'disabled'}>🔊 朗读魔法故事</button>
-            <span class="source-note">${magicSource || 'AI 素养：说清楚细节 = 驾驭 AI'}</span>
+            <button id="btn-read-magic" class="btn-soft" ${magicStory ? '' : 'disabled'}>朗读故事</button>
+            <span class="source-note">${magicSource || '培养 AI 时代最重要的清晰表达力'}</span>
           </div>
         </div>
       </div>
@@ -247,36 +227,36 @@ export function renderAiLabModule(container, state, onProgressChange) {
     return `
       <div class="card-panel detective-panel">
         <div class="detective-head">
-          <span class="detective-badge">🔍 案件 ${quizIdx + 1} / ${quizzes.length}</span>
-          <span class="progress-note">已抓出 AI 糊涂虫：<strong>${state.aiBugsCaught}</strong> 只</span>
+          <span class="detective-badge">案件 ${quizIdx + 1} / ${quizzes.length}</span>
+          <span class="progress-note">已抓出糊涂虫 <strong>${state.aiBugsCaught}</strong> 只</span>
         </div>
 
         <div class="suspect-card">
-          <div class="suspect-robot">🤖</div>
+          <div class="npc-tag npc-ai">AI 嫌疑人</div>
           <div>
             <div class="suspect-label">调皮的 AI 一本正经地说：</div>
             <blockquote class="suspect-quote">${q.statement}</blockquote>
-            <p class="suspect-hint">💡 侦探线索：${q.hint}</p>
+            <p class="suspect-hint">线索提示：${q.hint}</p>
           </div>
         </div>
 
         <div class="detective-actions">
-          <button id="btn-vote-fake" class="btn-primary btn-fake">🐛 抓到了！AI 在胡说八道</button>
-          <button id="btn-vote-true" class="btn-primary btn-true">✅ 没撒谎，这句话是真的</button>
+          <button id="btn-vote-fake" class="btn-primary btn-fake">抓到了！它在胡说八道</button>
+          <button id="btn-vote-true" class="btn-primary btn-true">没撒谎，这句话是真的</button>
         </div>
 
         ${
           quizFeedback
             ? `<div class="detective-result ${quizFeedback.right ? 'right' : 'wrong'}">
-                 <strong>${quizFeedback.right ? '🏅 破案成功！小小AI考官真厉害！' : '🤔 哎呀差一点，再想想看：'}</strong>
+                 <strong>${quizFeedback.right ? '破案成功！不轻信 AI 的好习惯 +1' : '差一点点，再看看线索'}</strong>
                  <p>${quizFeedback.text}</p>
                </div>`
             : ''
         }
 
         <div class="detective-footer">
-          <button id="btn-ai-new-quiz" class="btn-soft">✨ 让 AI 现编 1 道新考题</button>
-          <button id="btn-next-quiz" class="btn-primary btn-ai">下一案件 →</button>
+          <button id="btn-ai-new-quiz" class="btn-soft">让 AI 现编 1 道新题</button>
+          <button id="btn-next-quiz" class="btn-primary btn-ai">下一案件</button>
         </div>
       </div>
     `;
@@ -295,21 +275,20 @@ export function renderAiLabModule(container, state, onProgressChange) {
         let content = '';
         let cls = 'maze-cell';
         if (wall) {
-          content = '🪨';
+          content = '<span class="wall-rock">■</span>';
           cls += ' maze-wall';
         } else if (isBot) {
-          content = `<span class="bot-chip">🤖<small>${DIR_ARROWS[botPos.dir]}</small></span>`;
+          content = `<span class="bot-chip"><strong>芽</strong><small>${DIR_ARROWS[botPos.dir]} 朝${DIR_LABELS[botPos.dir]}</small></span>`;
           cls += ' maze-bot';
         } else if (isGoal) {
-          content = '⭐';
+          content = '<span class="goal-star">★</span>';
           cls += ' maze-goal';
         }
         cells.push(`<div class="${cls}">${content}</div>`);
       }
     }
 
-    const cmdLabels = { F: '⬆️ 前进', L: '↩️ 左转', R: '↪️ 右转' };
-
+    const cmdLabels = { F: '前进', L: '左转', R: '右转' };
     return `
       <div class="card-panel maze-panel">
         <div class="clock-mode-switch" style="margin-bottom: 12px;">
@@ -326,28 +305,28 @@ export function renderAiLabModule(container, state, onProgressChange) {
           </div>
 
           <div class="maze-controls-col">
-            <div class="maze-palette-title">1. 点击蓝色指令积木，给小芽编程序：</div>
+            <div class="maze-palette-title">1. 点击蓝色指令积木编写程序：</div>
             <div class="maze-palette">
-              <button class="cmd-btn" data-add-cmd="F" ${isRunningMaze ? 'disabled' : ''}>⬆️ 向前走 1 步</button>
-              <button class="cmd-btn" data-add-cmd="L" ${isRunningMaze ? 'disabled' : ''}>↩️ 向左转</button>
-              <button class="cmd-btn" data-add-cmd="R" ${isRunningMaze ? 'disabled' : ''}>↪️ 向右转</button>
+              <button class="cmd-btn" data-add-cmd="F" ${isRunningMaze ? 'disabled' : ''}>向前走 1 步</button>
+              <button class="cmd-btn" data-add-cmd="L" ${isRunningMaze ? 'disabled' : ''}>向左转</button>
+              <button class="cmd-btn" data-add-cmd="R" ${isRunningMaze ? 'disabled' : ''}>向右转</button>
             </div>
 
-            <div class="maze-palette-title" style="margin-top: 14px;">2. 小芽的程序指令队列（最多 10 步）：</div>
+            <div class="maze-palette-title" style="margin-top: 14px;">2. 当前指令队列（最多 12 步）：</div>
             <div class="program-queue">
               ${
                 program.length
                   ? program.map((c, idx) => `<span class="prog-block">${idx + 1}. ${cmdLabels[c]}</span>`).join('')
-                  : '<span class="prog-empty">还没有指令哦，点击上面积木添加~</span>'
+                  : '<span class="prog-empty">点击上方指令积木开始编程</span>'
               }
             </div>
 
             ${mazeStatus ? `<div class="maze-status">${mazeStatus}</div>` : ''}
 
             <div class="maze-run-btns">
-              <button id="btn-run-maze" class="btn-primary btn-ai" ${isRunningMaze || !program.length ? 'disabled' : ''}>▶ 运行小芽程序！</button>
-              <button id="btn-undo-maze" class="btn-soft" ${isRunningMaze || !program.length ? 'disabled' : ''}>⌫ 删最后一步</button>
-              <button id="btn-clear-maze" class="btn-soft" ${isRunningMaze ? 'disabled' : ''}>↺ 重置本关</button>
+              <button id="btn-run-maze" class="btn-primary btn-ai" ${isRunningMaze || !program.length ? 'disabled' : ''}>运行程序</button>
+              <button id="btn-undo-maze" class="btn-soft" ${isRunningMaze || !program.length ? 'disabled' : ''}>撤销一步</button>
+              <button id="btn-clear-maze" class="btn-soft" ${isRunningMaze ? 'disabled' : ''}>重置本关</button>
             </div>
           </div>
         </div>
@@ -360,13 +339,13 @@ export function renderAiLabModule(container, state, onProgressChange) {
     const lv = CODING_MAZE_LEVELS[mazeIdx];
     isRunningMaze = true;
     botPos = { ...lv.start };
-    mazeStatus = '🤖 小芽正在一步步执行你的程序...';
+    mazeStatus = '小芽正在逐步执行你的指令...';
     render();
 
     const isWall = (x, y) => lv.walls.some(([wx, wy]) => wx === x && wy === y);
 
     for (const cmd of program) {
-      await new Promise((r) => setTimeout(r, 420));
+      await new Promise((r) => setTimeout(r, 380));
       if (cmd === 'L') {
         botPos.dir = (botPos.dir + 3) % 4;
         playChime('tap');
@@ -379,9 +358,9 @@ export function renderAiLabModule(container, state, onProgressChange) {
         const ny = botPos.y + dy;
         if (nx < 0 || ny < 0 || nx >= lv.size || ny >= lv.size || isWall(nx, ny)) {
           playChime('gentle');
+          playAudioKey('ui_maze_bump');
           isRunningMaze = false;
-          mazeStatus = '💥 哎呀撞到石头或边界啦！别灰心，修改一下指令再试试！';
-          speakText('哎呀撞到石头啦，改一改指令再试试吧', 'zh-CN');
+          mazeStatus = '撞到石墙或边界啦！修改指令再试试';
           render();
           return;
         }
@@ -398,8 +377,8 @@ export function renderAiLabModule(container, state, onProgressChange) {
         saveState(state);
         onProgressChange?.();
         playChime('celebrate');
-        mazeStatus = `🎉 太棒啦！${state.childName} 用 ${program.length} 步程序成功拿到大星星！小小程序员诞生啦！`;
-        speakText(`太棒啦！程序运行成功，小芽吃到星星啦！`, 'zh-CN');
+        playAudioKey('ui_maze_win');
+        mazeStatus = `成功通关！${state.childName} 用 ${program.length} 步指令拿到了大星星`;
         render();
         return;
       }
@@ -407,14 +386,13 @@ export function renderAiLabModule(container, state, onProgressChange) {
 
     isRunningMaze = false;
     playChime('gentle');
-    mazeStatus = '🤔 指令执行完啦，离星星还差一点点哦，再多加几步或调下方向吧！';
+    playAudioKey('ui_try_again');
+    mazeStatus = '指令走完啦，距离星星还差一点，再调整几步试试';
     render();
   }
 
   function bindEvents() {
-    container.querySelector('#btn-back-home-ai')?.addEventListener('click', () => {
-      onProgressChange?.('home');
-    });
+    container.querySelector('#btn-back-home-ai')?.addEventListener('click', () => onProgressChange?.('home'));
 
     container.querySelectorAll('.subtab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -426,10 +404,9 @@ export function renderAiLabModule(container, state, onProgressChange) {
 
     container.querySelectorAll('.slot-chip[data-slot]').forEach((chip) => {
       chip.addEventListener('click', () => {
-        const slot = chip.dataset.slot;
-        const found = AI_PROMPT_SLOTS[slot].find((x) => x.id === chip.dataset.id);
+        const found = AI_PROMPT_SLOTS[chip.dataset.slot].find((x) => x.id === chip.dataset.id);
         if (found) {
-          selected[slot] = found;
+          selected[chip.dataset.slot] = found;
           playChime('tap');
           render();
         }
@@ -440,11 +417,12 @@ export function renderAiLabModule(container, state, onProgressChange) {
       const btn = container.querySelector('#btn-cast-prompt');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '🪄 魔法生效中...';
+        btn.textContent = '魔法生效中...';
       }
       magicLaunched = true;
       playChime('celebrate');
-      const promptText = `${selected.outfit.label}的${selected.hero.label}，${selected.place.label}${selected.action.label}`;
+      playAudioKey('ui_great');
+      const promptText = `${selected.outfit.label}的${selected.hero.label}，在${selected.place.label}${selected.action.label}`;
 
       const res = await requestAI(
         'ai_prompt_magic',
@@ -474,19 +452,18 @@ export function renderAiLabModule(container, state, onProgressChange) {
 
     const handleVote = (votedFake) => {
       const q = quizzes[quizIdx];
-      const isRight = votedFake === q.isFake;
-      if (isRight) {
+      if (votedFake === q.isFake) {
         state.aiBugsCaught = (state.aiBugsCaught || 0) + 1;
         markModuleDone(state, 'ai');
         saveState(state);
         onProgressChange?.();
         playChime('celebrate');
+        playAudioKey('ui_bug_win');
         quizFeedback = { right: true, text: q.truth };
-        speakText(`破案成功！${q.truth}`, 'zh-CN');
       } else {
         playChime('gentle');
-        quizFeedback = { right: false, text: q.hint + ' 再点另一个按钮试试看！' };
-        speakText('再仔细想想线索哦', 'zh-CN');
+        playAudioKey('ui_try_again');
+        quizFeedback = { right: false, text: q.hint };
       }
       render();
     };
@@ -505,19 +482,18 @@ export function renderAiLabModule(container, state, onProgressChange) {
       const btn = container.querySelector('#btn-ai-new-quiz');
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '✨ 出题中...';
+        btn.textContent = '出题中...';
       }
       const res = await requestAI('ai_bug_quiz', { childName: state.childName }, state.aiConfig);
       try {
-        const cleaned = res.text.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleaned);
+        const parsed = JSON.parse(res.text.replace(/```json|```/g, '').trim());
         if (parsed?.statement && parsed?.truth) {
           quizzes.push({
             id: `ai-${Date.now()}`,
             statement: parsed.statement,
             isFake: Boolean(parsed.isFake),
             truth: parsed.truth,
-            hint: parsed.hint || '动动小脑筋想一想生活常识哦！',
+            hint: parsed.hint || '结合生活常识想一想',
           });
           quizIdx = quizzes.length - 1;
           quizFeedback = null;
@@ -529,7 +505,6 @@ export function renderAiLabModule(container, state, onProgressChange) {
       render();
     });
 
-    // Coding maze events
     container.querySelectorAll('[data-maze-lv]').forEach((btn) => {
       btn.addEventListener('click', () => {
         resetMaze(Number(btn.dataset.mazeLv));
@@ -540,7 +515,7 @@ export function renderAiLabModule(container, state, onProgressChange) {
 
     container.querySelectorAll('[data-add-cmd]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (program.length < 10 && !isRunningMaze) {
+        if (program.length < 12 && !isRunningMaze) {
           program.push(btn.dataset.addCmd);
           playChime('tap');
           render();

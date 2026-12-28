@@ -1,13 +1,10 @@
-// Persistent localStorage state for child profile, daily quests, rewards, mute state, and AI API key
+// Persistent localStorage state including monetization VIP unlock & creator lead-gen contact
 
-const STORAGE_KEY = 'yaya_youxiao_ai_v2';
+const STORAGE_KEY = 'yaya_youxiao_ai_v3';
 
 function todayStr() {
   const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function getDefaultState() {
@@ -18,6 +15,7 @@ export function getDefaultState() {
     eyeLimitMinutes: 15,
     muted: false,
     stars: 0,
+    totalMinutesSaved: 15,
     completed: {
       chinese: false,
       math: false,
@@ -34,12 +32,14 @@ export function getDefaultState() {
     latestStory: '',
     latestMagicPrompt: '',
     latestMagicStory: '',
-    customPrintChars: '山水火日月木',
-    posterFooterTag: '芽芽·幼小AI伴学平台（零广告 · 不费妈 · 每天15分钟护眼启蒙）',
+    customPrintChars: '山水火日月木田禾',
+    posterFooterTag: '芽芽·幼小AI伴学｜零广告·不费妈·每天15分钟',
+    creatorContact: '小红书搜「芽芽伴学」领取早鸟码与全套字帖',
+    isVip: false,
     rewards: [
-      { id: 'r1', title: '周末去公园挖沙 30 分钟', cost: 4, redeemed: false },
-      { id: 'r2', title: '今晚睡前多听 1 个绘本故事', cost: 2, redeemed: false },
-      { id: 'r3', title: '免催促自主刷牙小勋章', cost: 3, redeemed: false },
+      { id: 'r1', title: '周末去公园玩沙 30 分钟', cost: 4, redeemed: false },
+      { id: 'r2', title: '今晚睡前多讲 1 个绘本故事', cost: 2, redeemed: false },
+      { id: 'r3', title: '贴一枚自主学习小红花勋章', cost: 3, redeemed: false },
     ],
     aiConfig: {
       baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
@@ -51,7 +51,7 @@ export function getDefaultState() {
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yaya_youxiao_ai_v1');
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yaya_youxiao_ai_v2');
     if (!raw) return getDefaultState();
     const parsed = JSON.parse(raw);
     const defaults = getDefaultState();
@@ -71,7 +71,7 @@ export function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // ignore storage quota issues
+    // ignore
   }
 }
 
@@ -87,9 +87,9 @@ export function markModuleDone(state, moduleKey) {
 }
 
 export function getSproutStage(stars) {
-  if (stars >= 4) return { name: '智慧小果果', emoji: '🍎', level: 4, next: '今日全部通关啦！' };
-  if (stars === 3) return { name: '绽放小花朵', emoji: '🌼', level: 3, next: '再拿 1 颗星结智慧果' };
-  if (stars === 2) return { name: '舒展小嫩芽', emoji: '🌿', level: 2, next: '再拿 1 颗星开小花' };
-  if (stars === 1) return { name: '破土小芽芽', emoji: '🌱', level: 1, next: '再拿 1 颗星长新叶' };
-  return { name: '神奇小种子', emoji: '🌰', level: 0, next: '完成 1 个任务就能发芽' };
+  if (stars >= 4) return { name: '智慧小果果', badge: '4/4 通关', level: 4, next: '今日四大任务全部点亮' };
+  if (stars === 3) return { name: '绽放小花朵', badge: '3/4 进度', level: 3, next: '再完成 1 项即结智慧果' };
+  if (stars === 2) return { name: '舒展小嫩芽', badge: '2/4 进度', level: 2, next: '再完成 1 项开出小花' };
+  if (stars === 1) return { name: '破土小芽芽', badge: '1/4 进度', level: 1, next: '继续加油点亮第二项' };
+  return { name: '待唤醒种子', badge: '0/4 进度', level: 0, next: '点开任意任务卡立即发芽' };
 }

@@ -1,50 +1,39 @@
-import { FREE_TREASURE_LINKS } from './data/curriculum.js';
+import { FREE_TREASURE_LINKS, PARENT_DAILY_TIPS } from './data/curriculum.js';
 import { loadState, saveState, getSproutStage } from './utils/storage.js';
-import { playChime, speakText, stopSpeaking, setMuted, getMuted } from './utils/speech.js';
+import { playAudioKey, playChime, stopSpeaking, setMuted, getMuted, warmCoreAudio } from './utils/speech.js';
 import { setServerAIEnabled } from './utils/aiClient.js';
 import { renderChineseModule } from './modules/chinese.js';
 import { renderMathModule } from './modules/math.js';
 import { renderEnglishModule } from './modules/english.js';
 import { renderAiLabModule } from './modules/aiLab.js';
-import { openWorksheetModal, openReportPosterModal, openParentSettingsModal } from './modules/parentTools.js';
+import { openWorksheetModal, openReportPosterModal, openParentSettingsModal, openEarlyBirdModal } from './modules/parentTools.js';
+
 import yayaMascotImg from './assets/yaya-mascot.jpg';
+import cardMathImg from './assets/card-math.jpg';
+import cardEnglishImg from './assets/card-english.jpg';
 
 const state = loadState();
 setMuted(Boolean(state.muted));
-let currentView = 'home'; // 'home' | 'chinese' | 'math' | 'english' | 'ai'
+warmCoreAudio();
+
+let currentView = 'home';
 let remainingSeconds = (state.eyeLimitMinutes || 15) * 60;
 let timerPaused = false;
 let eyeLockActive = false;
 let serverAIReady = false;
 
-// Check if backend/edge free AI proxy is running
 fetch('/api/health')
   .then((r) => (r.ok ? r.json() : null))
   .then((d) => {
     if (d?.aiConfigured) {
       serverAIReady = true;
       setServerAIEnabled(true);
-      updateAiBadge();
     }
   })
   .catch(() => {});
 
 function formatTime(sec) {
-  const m = String(Math.floor(sec / 60)).padStart(2, '0');
-  const s = String(sec % 60).padStart(2, '0');
-  return `${m}:${s}`;
-}
-
-function updateAiBadge() {
-  const el = document.querySelector('#ai-status-pill');
-  if (!el) return;
-  if (serverAIReady || state.aiConfig?.apiKey) {
-    el.textContent = '✨ 免费AI在线';
-    el.classList.add('online');
-  } else {
-    el.textContent = '🌱 0成本伴学版';
-    el.classList.remove('online');
-  }
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 
 setInterval(() => {
@@ -53,17 +42,60 @@ setInterval(() => {
     remainingSeconds -= 1;
     const el = document.querySelector('#timer-readout');
     if (el) el.textContent = formatTime(remainingSeconds);
-    if (remainingSeconds === 0) {
-      triggerEyeRestLock();
-    }
+    if (remainingSeconds === 0) triggerEyeRestLock();
   }
 }, 1000);
 
 function triggerEyeRestLock() {
   eyeLockActive = true;
   playChime('gentle');
-  speakText(`${state.childName}，今天已经认真学够啦！眼睛要休息咯，快去看看窗外，或者请爸爸妈妈打印纸面练习单吧！`, 'zh-CN');
+  playAudioKey('ui_eye_rest');
   renderApp();
+}
+
+function renderChineseArtSvg() {
+  return `
+    <svg viewBox="0 0 280 180" class="quest-art-svg" aria-hidden="true">
+      <rect width="280" height="180" fill="#FDF5F0" />
+      <rect x="44" y="28" width="124" height="124" rx="12" fill="#FFFDF9" stroke="#D9A391" stroke-width="2.5" />
+      <line x1="106" y1="30" x2="106" y2="150" stroke="#F0CFC4" stroke-width="1.5" stroke-dasharray="5 5" />
+      <line x1="46" y1="90" x2="166" y2="90" stroke="#F0CFC4" stroke-width="1.5" stroke-dasharray="5 5" />
+      <line x1="46" y1="30" x2="166" y2="150" stroke="#F5DDD5" stroke-width="1" stroke-dasharray="4 4" />
+      <line x1="166" y1="30" x2="46" y2="150" stroke="#F5DDD5" stroke-width="1" stroke-dasharray="4 4" />
+      <text x="106" y="114" text-anchor="middle" font-family="KaiTi, STKaiti, serif" font-size="86" fill="#231F1B">山</text>
+      <g transform="rotate(28 212 92)">
+        <rect x="206" y="34" width="12" height="78" rx="4" fill="#8C5B3E" />
+        <rect x="206" y="106" width="12" height="12" fill="#D4C5B3" />
+        <path d="M206 118 Q212 146 218 118 Z" fill="#231F1B" />
+      </g>
+      <circle cx="222" cy="142" r="14" fill="#C95437" opacity="0.16" />
+      <text x="222" y="147" text-anchor="middle" font-size="13" font-weight="800" fill="#9E3B23">32字</text>
+    </svg>
+  `;
+}
+
+function renderAiArtSvg() {
+  return `
+    <svg viewBox="0 0 280 180" class="quest-art-svg" aria-hidden="true">
+      <rect width="280" height="180" fill="#FDF8EC" />
+      <circle cx="140" cy="92" r="64" fill="#FBEFD3" />
+      <!-- Friendly retro wooden toy robot -->
+      <line x1="118" y1="36" x2="118" y2="54" stroke="#8C5B3E" stroke-width="3.5" stroke-linecap="round" />
+      <circle cx="118" cy="34" r="6" fill="#C95437" />
+      <rect x="82" y="54" width="72" height="54" rx="14" fill="#FFFFFF" stroke="#8C5B3E" stroke-width="3" />
+      <circle cx="104" cy="79" r="6" fill="#247B63" />
+      <circle cx="132" cy="79" r="6" fill="#247B63" />
+      <path d="M106 94 Q118 101 130 94" fill="none" stroke="#8C5B3E" stroke-width="2.5" stroke-linecap="round" />
+      <rect x="92" y="114" width="52" height="36" rx="10" fill="#2E5FA8" opacity="0.14" stroke="#2E5FA8" stroke-width="2.5" />
+      <!-- Magnifying glass inspecting AI -->
+      <circle cx="192" cy="84" r="24" fill="rgba(255,255,255,0.72)" stroke="#C47D12" stroke-width="4" />
+      <line x1="209" y1="101" x2="232" y2="124" stroke="#8C5B3E" stroke-width="7" stroke-linecap="round" />
+      <text x="192" y="89" text-anchor="middle" font-size="16" font-weight="800" fill="#C47D12">AI</text>
+      <!-- Block pills -->
+      <rect x="34" y="128" width="44" height="22" rx="7" fill="#E8F5F0" stroke="#247B63" stroke-width="1.8" />
+      <text x="56" y="143" text-anchor="middle" font-size="11" font-weight="800" fill="#185C49">指令</text>
+    </svg>
+  `;
 }
 
 function renderApp() {
@@ -77,25 +109,23 @@ function renderApp() {
     <header class="topbar">
       <div class="topbar-inner">
         <button id="brand-home-btn" class="brand-area" aria-label="回到首页">
-          <img src="${yayaMascotImg}" alt="小芽书童" class="brand-avatar" />
+          <img src="${yayaMascotImg}" alt="小芽" class="brand-avatar" />
           <div class="brand-text">
-            <span class="brand-name">芽芽 · 幼小AI伴学平台</span>
-            <span class="brand-tag">5–8岁不费妈 · 每天15分钟护眼启蒙</span>
+            <span class="brand-name">芽芽 · 幼小AI伴学平台 ${state.isVip ? '<em class="vip-chip">创始会员</em>' : ''}</span>
+            <span class="brand-tag">5–8岁 · 零广告 · 每天15分钟不费妈</span>
           </div>
         </button>
 
         <div class="topbar-tools">
-          <button id="btn-mute-toggle" class="tool-pill" title="一键开关语音与音效">
-            ${muted ? '🔇 已静音' : '🔊 语音开'}
-          </button>
-          <button id="btn-timer-toggle" class="tool-pill timer-pill" title="点击暂停/继续护眼计时">
-            <span>👁️ 护眼</span>
+          <button id="btn-mute-toggle" class="tool-pill">${muted ? '已静音' : '语音开'}</button>
+          <button id="btn-timer-toggle" class="tool-pill timer-pill" title="点击暂停/继续">
+            <span>护眼</span>
             <strong id="timer-readout">${formatTime(remainingSeconds)}</strong>
           </button>
-          <button id="btn-demo-lock" class="tool-pill hide-xs" title="体验15分钟护眼自动锁屏">🌙 护眼锁屏</button>
-          <button id="btn-open-worksheet" class="tool-pill pill-warm">🖨️ A4练习单</button>
-          <button id="btn-open-poster" class="tool-pill pill-mint">🏆 成长战报</button>
-          <button id="btn-open-settings" class="tool-pill" aria-label="家长设置">⚙️ 设置</button>
+          <button id="btn-open-worksheet" class="tool-pill pill-warm">A4 打印工坊</button>
+          <button id="btn-open-poster" class="tool-pill pill-mint">成长战报</button>
+          <button id="btn-open-vip" class="tool-pill pill-gold">早鸟权益</button>
+          <button id="btn-open-settings" class="tool-pill">设置</button>
         </div>
       </div>
     </header>
@@ -108,11 +138,11 @@ function renderApp() {
       <div class="eye-lock-overlay" role="dialog" aria-modal="true">
         <div class="eye-lock-card">
           <img src="${yayaMascotImg}" alt="小芽提醒休息" class="lock-mascot" />
-          <span class="lock-badge">👁️ 15 分钟护眼时间到啦！</span>
-          <h2>${state.childName} 真棒，让小眼睛看远方休息 20 秒吧~</h2>
-          <p>好视力和好成绩一样重要！小芽已经为你准备好今天的<strong>线下 5 分钟 A4 纸面打卡单</strong>，离开屏幕继续动手动脑！</p>
+          <span class="lock-badge">今日 15 分钟护眼时间已到</span>
+          <h2>${state.childName} 真棒，请抬头看远方休息 20 秒</h2>
+          <p>好视力比多刷几道题更珍贵！现在可以离开屏幕，打印今天的 A4 纸面打卡单继续动手动脑。</p>
           <div class="lock-actions">
-            <button id="btn-lock-print" class="btn-primary btn-chinese">🖨️ 立刻打印今日 A4 练习单</button>
+            <button id="btn-lock-print" class="btn-primary btn-chinese">打开今日 A4 打印工坊</button>
             <button id="btn-lock-continue" class="btn-soft">家长解锁：延长 5 分钟</button>
           </div>
         </div>
@@ -135,109 +165,162 @@ function renderApp() {
   } else if (currentView === 'ai') {
     renderAiLabModule(mainEl, state, handleModuleCallback);
   }
-  updateAiBadge();
 }
 
 function handleModuleCallback(navTarget) {
   if (navTarget === 'home') {
     stopSpeaking();
     currentView = 'home';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     renderApp();
-  } else {
-    updateAiBadge();
   }
 }
 
 function renderHomeView(container, stage, doneCount) {
+  const dailyTip = PARENT_DAILY_TIPS[new Date().getDay() % PARENT_DAILY_TIPS.length];
+
   container.innerHTML = `
     <section class="hero-card">
       <div class="hero-left">
-        <div class="hero-pills">
-          <span id="ai-status-pill" class="status-chip">🌱 0成本伴学版</span>
-          <span class="status-chip chip-plain">零广告 · 本地秒发音 · 省下上万启蒙课</span>
-        </div>
-        <h1>你好呀，${state.childName}！今天选一张任务卡开始 15 分钟探索吧</h1>
+        <div class="hero-eyebrow">专为 5–8 岁普通家庭打造 · 无销售套路 · 本地秒播真人语音</div>
+        <h1>别人一年花 ¥7,478 买四套课，<br>你只需要一张 <span>15 分钟不吼娃</span> 的学习桌</h1>
         <p class="hero-lead">
-          不用催、不吼娃：<strong>20字米字格描红变绘本</strong> + <strong>凑十法/找规律/认钟表</strong> + <strong>12词磨耳朵与开口剧场</strong> + <strong>AI指令魔法/抓虫/编程迷宫</strong>，学完自动护眼锁屏，一键打印 A4 练习单。
+          不用催、不伤眼、不焦虑：<strong>32字真楷体矢量描红</strong> + <strong>凑十法分解树与规律推理</strong> + <strong>0延迟美式真人开口剧场</strong> + <strong>AI 指令魔法与积木编程</strong>，学完自动锁屏并生成 A4 纸面打卡单。
         </p>
 
-        <div class="hero-progress-strip">
-          <div class="sprout-box">
-            <span class="sprout-icon">${stage.emoji}</span>
-            <div>
-              <div class="sprout-title">${stage.name} · 今日进度 ${doneCount} / 4</div>
-              <div class="sprout-sub">${stage.next}</div>
-            </div>
-          </div>
-          <button id="btn-yaya-greet" class="btn-soft">🔊 听小芽打招呼</button>
+        <div class="hero-cta-row">
+          <button id="btn-start-first" class="btn-primary btn-chinese">立即开始今日探索</button>
+          <button id="btn-hero-vip" class="btn-soft">查看早鸟权益（省 ¥7,379）</button>
+          <button id="btn-yaya-greet" class="btn-ghost">听小芽打招呼</button>
+        </div>
+
+        <div class="hero-metrics-bar">
+          <div><strong>32 字</strong><span>真矢量笔顺库</span></div>
+          <div><strong>0 延迟</strong><span>112条真人音包</span></div>
+          <div><strong>4 套</strong><span>A4 可打印纸面单</span></div>
+          <div><strong>${doneCount} / 4</strong><span>${stage.name}</span></div>
         </div>
       </div>
 
       <div class="hero-right">
         <div class="mascot-frame">
           <img src="${yayaMascotImg}" alt="小芽 AI 书童" class="hero-mascot-img" />
-          <div class="mascot-bubble">“${state.childName}，每科只要 3 分钟，集齐 4 颗星就能找爸爸妈妈换现实奖励券哦！”</div>
+          <div class="mascot-caption">
+            <strong>“${state.childName}，点击任意一张卡片我立刻就开口陪你玩！”</strong>
+            <span>线上 15 分钟 + 线下 5 分钟打印闭环</span>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="quests-section" aria-label="今日四大启蒙任务">
       <div class="section-heading">
-        <h2>今日小天地 · 4 张闯关任务卡</h2>
-        <span>大按钮触屏友好 · 平板手机电脑直接玩</span>
+        <div>
+          <h2>今日小天地 · 4 大核心互动馆</h2>
+          <p class="section-sub">点击卡片即刻播放真人语音导览，零广告、无弹窗、平板电脑触屏直玩</p>
+        </div>
+        <button id="btn-demo-lock-inline" class="btn-ghost">体验护眼锁屏</button>
       </div>
 
       <div class="quest-grid">
-        <article class="quest-card card-chinese ${state.completed.chinese ? 'is-done' : ''}" data-nav="chinese" tabindex="0">
-          <div class="quest-top">
-            <span class="quest-time">✍️ 约 3 分钟 · 20高频字</span>
-            <span class="quest-state">${state.completed.chinese ? '⭐ 已点亮' : '待探索'}</span>
+        <article class="quest-card card-chinese ${state.completed.chinese ? 'is-done' : ''}" data-nav="chinese" data-audio="ui_mod_chinese" tabindex="0">
+          <div class="quest-art-wrap">${renderChineseArtSvg()}</div>
+          <div class="quest-body">
+            <div class="quest-top">
+              <span class="quest-time">语文书法馆 · 约 3 分钟</span>
+              <span class="quest-state">${state.completed.chinese ? '已点亮' : '32核心字'}</span>
+            </div>
+            <h3>真楷体笔顺描红 & 生字变故事</h3>
+            <p>接入专业汉字矢量笔顺库，写错自动高亮示范；练完一键将刚学汉字编入专属睡前故事。</p>
+            <div class="quest-cta">进入书法馆 →</div>
           </div>
-          <h3>语文 · 笔顺描红 & 生字变绘本</h3>
-          <p>专治倒插笔！3大主题 20 个小学核心字米字格描红，支持单笔演示，练完生字 AI 当场编成专属睡前故事。</p>
-          <div class="quest-cta">进入语文小天地 →</div>
         </article>
 
-        <article class="quest-card card-math ${state.completed.math ? 'is-done' : ''}" data-nav="math" tabindex="0">
-          <div class="quest-top">
-            <span class="quest-time">🍎 约 4 分钟 · 3大思维</span>
-            <span class="quest-state">${state.completed.math ? '⭐ 已点亮' : '待探索'}</span>
+        <article class="quest-card card-math ${state.completed.math ? 'is-done' : ''}" data-nav="math" data-audio="ui_mod_math" tabindex="0">
+          <div class="quest-art-wrap">
+            <img src="${cardMathImg}" alt="数学思维十格阵与钟表" class="quest-art-img" />
           </div>
-          <h3>数学思维 · 凑十法 & 规律侦探</h3>
-          <p>告别掰手指！8 题十格阵教笨笨熊改错 + 6 关图形数列找规律 + 可自由拨针的互动认钟表。</p>
-          <div class="quest-cta">去当数学小老师 →</div>
+          <div class="quest-body">
+            <div class="quest-top">
+              <span class="quest-time">数学思维馆 · 约 4 分钟</span>
+              <span class="quest-state">${state.completed.math ? '已点亮' : '20题关卡'}</span>
+            </div>
+            <h3>凑十法分解树 & 规律与钟表</h3>
+            <p>拒绝死背掰手指：孩子当小老师帮笨笨熊凑满 10，搭配规律推理与可拨动报时钟表。</p>
+            <div class="quest-cta">进入思维馆 →</div>
+          </div>
         </article>
 
-        <article class="quest-card card-english ${state.completed.english ? 'is-done' : ''}" data-nav="english" tabindex="0">
-          <div class="quest-top">
-            <span class="quest-time">🍦 约 4 分钟 · 0延迟发音</span>
-            <span class="quest-state">${state.completed.english ? '⭐ 已点亮' : '待探索'}</span>
+        <article class="quest-card card-english ${state.completed.english ? 'is-done' : ''}" data-nav="english" data-audio="ui_mod_english" tabindex="0">
+          <div class="quest-art-wrap">
+            <img src="${cardEnglishImg}" alt="小熊冰淇淋店英语小剧场" class="quest-art-img" />
           </div>
-          <h3>英语 · 听音找图 & 开口小剧场</h3>
-          <p>3大主题 12 词自然拼读（支持慢速磨耳朵）+ 不识字也能玩的听音找图 + 冰淇淋店/宠物乐园双剧场。</p>
-          <div class="quest-cta">去小熊冰淇淋店 →</div>
+          <div class="quest-body">
+            <div class="quest-top">
+              <span class="quest-time">英语启蒙馆 · 约 4 分钟</span>
+              <span class="quest-state">${state.completed.english ? '已点亮' : '真人秒播'}</span>
+            </div>
+            <h3>美式真人磨耳朵 & 开口剧场</h3>
+            <p>全内置 Ana 美式真人音包点击即响；12 词拼读 + 听音辨图 + 冰淇淋店与宠物乐园双剧本。</p>
+            <div class="quest-cta">进入英语馆 →</div>
+          </div>
         </article>
 
-        <article class="quest-card card-ai ${state.completed.ai ? 'is-done' : ''}" data-nav="ai" tabindex="0">
-          <div class="quest-top">
-            <span class="quest-time">🤖 约 4 分钟 · 独家王炸</span>
-            <span class="quest-state">${state.completed.ai ? '⭐ 已点亮' : '独家王炸'}</span>
+        <article class="quest-card card-ai ${state.completed.ai ? 'is-done' : ''}" data-nav="ai" data-audio="ui_mod_ai" tabindex="0">
+          <div class="quest-art-wrap">${renderAiArtSvg()}</div>
+          <div class="quest-body">
+            <div class="quest-top">
+              <span class="quest-time">AI 实验室 · 约 4 分钟</span>
+              <span class="quest-state">${state.completed.ai ? '已点亮' : '独家特色'}</span>
+            </div>
+            <h3>AI 驯兽师 & 零代码编程迷宫</h3>
+            <p>625 种 Prompt 指令魔法 + 8 题 AI 防轻信抓虫 + 4 关积木机器人编程迷宫，赢在 AI 起跑线。</p>
+            <div class="quest-cta">进入实验室 →</div>
           </div>
-          <h3>AI 入门 · 驯兽师 & 编程迷宫</h3>
-          <p>625 种积木指令魔法绘本 + 8 题 AI 抓虫防轻信 + 全新 3 关零代码小芽积木编程迷宫！</p>
-          <div class="quest-cta">开启 AI 魔法实验 →</div>
         </article>
+      </div>
+    </section>
+
+    <section class="value-compare-section" aria-label="家长算账与情绪价值对比">
+      <div class="value-header">
+        <span class="subject-tag tag-chinese">给每一位疲惫但用心的家长算笔明白账</span>
+        <h2>下班已经够累了，别再花冤枉钱还伤了亲子关系</h2>
+        <p>传统启蒙把家长当提款机，我们只做一张“省钱、护眼、不吼娃”的实在学习桌。</p>
+      </div>
+
+      <div class="compare-table-card">
+        <div class="compare-col col-old">
+          <h3>市面常见四套启蒙课</h3>
+          <div class="compare-price-old">约 <strong>¥7,478</strong> / 年</div>
+          <ul>
+            <li>识字 App 年卡 ¥298 + 思维课 ¥2,400</li>
+            <li>英语启蒙外教 ¥2,800 + 少儿编程 ¥1,980</li>
+            <li>满屏商城弹窗、诱导孩子不断续费</li>
+            <li>天天催打卡、盯屏幕伤眼睛、辅导到崩溃</li>
+            <li>没有真正帮孩子理解 AI 时代该怎么提问与防骗</li>
+          </ul>
+        </div>
+
+        <div class="compare-col col-new">
+          <div class="deal-tag">限时早鸟 · 立省 ¥7,379</div>
+          <h3>芽芽 · 幼小AI伴学平台</h3>
+          <div class="compare-price-new"><strong>¥99</strong> / 年 <span>（创始终身买断 ¥129）</span></div>
+          <ul>
+            <li>语文 + 数学 + 英语 + AI 与编程四合一全包</li>
+            <li>本地真人音包 0 延迟，绝无广告弹窗</li>
+            <li>15 分钟自动护眼锁屏 + 4 套 A4 打印巩固单</li>
+            <li>送价值 ¥199《21天护眼存折 & 全套打印模板》</li>
+            <li>为什么这么便宜？开源底座 + 极客爸妈共创，零天价广告费</li>
+          </ul>
+          <button id="btn-section-vip" class="btn-primary btn-chinese btn-full">锁定创始早鸟权益 / 输入兑换码</button>
+        </div>
       </div>
     </section>
 
     <section class="two-col-home">
       <div class="card-panel reward-panel">
-        <div class="panel-head-row">
-          <div>
-            <h3>🎟️ 星星兑换现实奖励券</h3>
-            <p class="panel-sub">孩子当前拥有 <strong>${state.stars}</strong> 颗星（用现实陪伴奖励代替刷手机！）</p>
-          </div>
-        </div>
+        <h3>现实奖励兑换券</h3>
+        <p class="panel-sub">当前拥有 <strong>${state.stars}</strong> 颗星 — 用陪伴和仪式感代替“奖励玩手机”。</p>
         <div class="reward-list">
           ${state.rewards
             .map(
@@ -245,10 +328,10 @@ function renderHomeView(container, stage, doneCount) {
             <div class="reward-item ${r.redeemed ? 'redeemed' : ''}">
               <div>
                 <div class="reward-title">${r.title}</div>
-                <div class="reward-cost">需要 ⭐ ${r.cost} 颗星</div>
+                <div class="reward-cost">需 ${r.cost} 颗星</div>
               </div>
               <button class="btn-soft btn-redeem" data-reward-id="${r.id}" ${r.redeemed || state.stars < r.cost ? 'disabled' : ''}>
-                ${r.redeemed ? '已兑换 ✓' : state.stars >= r.cost ? '立即兑换' : `还差 ${r.cost - state.stars} 星`}
+                ${r.redeemed ? '已兑换' : state.stars >= r.cost ? '立即兑换' : `差 ${r.cost - state.stars} 星`}
               </button>
             </div>
           `
@@ -257,38 +340,22 @@ function renderHomeView(container, stage, doneCount) {
         </div>
       </div>
 
-      <div class="card-panel anxiety-panel">
-        <h3>💡 为什么家长愿意每天让娃用 15 分钟？</h3>
-        <div class="compare-list">
-          <div class="compare-row">
-            <span class="c-icon">👁️</span>
-            <div>
-              <strong>线上 15 分钟 + 线下 5 分钟 A4 纸面单</strong>
-              <p>到点自动护眼锁屏，一键打印今日定制田字格和凑十法练习纸。</p>
-            </div>
-          </div>
-          <div class="compare-row">
-            <span class="c-icon">🧠</span>
-            <div>
-              <strong>把 AI 时代起跑线焦虑变成好玩小游戏</strong>
-              <p>5–8 岁就能轻松理解 Prompt 清晰表达与 AI 批判思维，发朋友圈超有面子。</p>
-            </div>
-          </div>
-          <div class="compare-row">
-            <span class="c-icon">💸</span>
-            <div>
-              <strong>零广告、全免费底座，省下大几千冤枉钱</strong>
-              <p>拒绝动辄四五千的套路年课包，开源教具 + 免费大模型跑通完整伴学闭环。</p>
-            </div>
-          </div>
+      <div class="card-panel empathy-panel">
+        <span class="subject-tag tag-math" style="margin-bottom:8px;">今日陪学不吼娃锦囊</span>
+        <h3>${dailyTip}</h3>
+        <p class="panel-sub" style="margin-top:8px;">陪伴孩子不是要求他立刻完美，而是让他觉得“学习是一件自己能搞定的有趣小事”。</p>
+        <div class="quick-print-strip">
+          <button id="btn-quick-checkin" class="btn-soft">打印「21天冰箱贴打卡存折」</button>
         </div>
       </div>
     </section>
 
     <section class="treasure-section">
       <div class="section-heading">
-        <h2>🌍 全网实测 · 免费免翻墙优质延伸宝藏库</h2>
-        <span>精选国内可用、无广告的顶级公益教育官网</span>
+        <div>
+          <h2>延伸宝藏库 · 6 个实测免翻墙免费教育官网</h2>
+          <p class="section-sub">无广告、纯公益，作为孩子 15 分钟后的周末拓展阅读</p>
+        </div>
       </div>
       <div class="treasure-grid">
         ${FREE_TREASURE_LINKS.map(
@@ -307,18 +374,30 @@ function renderHomeView(container, stage, doneCount) {
     </section>
 
     <footer class="site-footer">
-      <p>芽芽 · 幼小AI伴学平台｜家庭思维启蒙与 AI 素养自主伴学工具 · 支持接入智谱免费大模型 GLM-4-Flash</p>
+      <p>芽芽 · 幼小AI伴学平台 — 家庭自主思维启蒙与 AI 素养工具 · 本地真人神经音包驱动</p>
     </footer>
   `;
 
   container.querySelector('#btn-yaya-greet')?.addEventListener('click', () => {
-    playChime('success');
-    speakText(`你好呀${state.childName}！我是你的AI小书童小芽。今天我们一起玩语文描红、教笨笨熊算术、去冰淇淋店说英语，再当一回小小AI驯兽师吧！`, 'zh-CN');
+    playAudioKey('ui_welcome');
   });
+
+  container.querySelector('#btn-start-first')?.addEventListener('click', () => {
+    playAudioKey('ui_mod_chinese');
+    currentView = 'chinese';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    renderApp();
+  });
+
+  container.querySelector('#btn-hero-vip')?.addEventListener('click', () => openEarlyBirdModal(state, renderApp));
+  container.querySelector('#btn-section-vip')?.addEventListener('click', () => openEarlyBirdModal(state, renderApp));
+  container.querySelector('#btn-demo-lock-inline')?.addEventListener('click', triggerEyeRestLock);
+  container.querySelector('#btn-quick-checkin')?.addEventListener('click', () => openWorksheetModal(state, () => {}));
 
   container.querySelectorAll('[data-nav]').forEach((card) => {
     const open = () => {
-      playChime('success');
+      const audioKey = card.dataset.audio;
+      if (audioKey) playAudioKey(audioKey);
       currentView = card.dataset.nav;
       window.scrollTo({ top: 0, behavior: 'smooth' });
       renderApp();
@@ -340,7 +419,7 @@ function renderHomeView(container, stage, doneCount) {
         reward.redeemed = true;
         saveState(state);
         playChime('celebrate');
-        speakText(`恭喜${state.childName}兑换成功：${reward.title}！快找爸爸妈妈盖章吧！`, 'zh-CN');
+        playAudioKey('ui_redeem');
         renderApp();
       }
     });
@@ -365,27 +444,16 @@ function bindTopbar() {
 
   document.querySelector('#btn-timer-toggle')?.addEventListener('click', () => {
     timerPaused = !timerPaused;
-    const pill = document.querySelector('#btn-timer-toggle');
-    pill?.classList.toggle('paused', timerPaused);
+    document.querySelector('#btn-timer-toggle')?.classList.toggle('paused', timerPaused);
   });
 
-  document.querySelector('#btn-demo-lock')?.addEventListener('click', () => {
-    triggerEyeRestLock();
-  });
-
-  document.querySelector('#btn-open-worksheet')?.addEventListener('click', () => {
-    openWorksheetModal(state, () => {});
-  });
-
-  document.querySelector('#btn-open-poster')?.addEventListener('click', () => {
-    openReportPosterModal(state);
-  });
+  document.querySelector('#btn-open-worksheet')?.addEventListener('click', () => openWorksheetModal(state, () => {}));
+  document.querySelector('#btn-open-poster')?.addEventListener('click', () => openReportPosterModal(state));
+  document.querySelector('#btn-open-vip')?.addEventListener('click', () => openEarlyBirdModal(state, renderApp));
 
   document.querySelector('#btn-open-settings')?.addEventListener('click', () => {
     openParentSettingsModal(state, (flag) => {
-      if (flag === 'resetTimer') {
-        remainingSeconds = (state.eyeLimitMinutes || 15) * 60;
-      }
+      if (flag === 'resetTimer') remainingSeconds = (state.eyeLimitMinutes || 15) * 60;
       renderApp();
     });
   });

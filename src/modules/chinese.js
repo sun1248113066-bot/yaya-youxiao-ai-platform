@@ -1,187 +1,128 @@
+import HanziWriter from 'hanzi-writer';
 import { HANZI_GROUPS, HANZI_LIST } from '../data/curriculum.js';
-import { playChime, speakText } from '../utils/speech.js';
+import { HANZI_WRITER_DATA } from '../data/hanziWriterData.js';
+import { playAudioKey, playChime, speakText } from '../utils/speech.js';
 import { requestAI } from '../utils/aiClient.js';
 import { markModuleDone, saveState } from '../utils/storage.js';
 
-function dist(a, b) {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
-}
-
-function drawPolyline(ctx, pts, scale, color, width, dashed = false) {
-  if (!pts.length) return;
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (dashed) ctx.setLineDash([7, 6]);
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0] * scale, pts[0][1] * scale);
-  for (let i = 1; i < pts.length; i += 1) {
-    ctx.lineTo(pts[i][0] * scale, pts[i][1] * scale);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawPartialPolyline(ctx, pts, scale, frac, color, width) {
-  let totalLen = 0;
-  const segs = [];
-  for (let i = 1; i < pts.length; i += 1) {
-    const len = dist(pts[i - 1], pts[i]);
-    segs.push({ from: pts[i - 1], to: pts[i], len });
-    totalLen += len;
-  }
-  let remain = totalLen * Math.min(1, Math.max(0, frac));
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.moveTo(pts[0][0] * scale, pts[0][1] * scale);
-  for (const seg of segs) {
-    if (remain >= seg.len) {
-      ctx.lineTo(seg.to[0] * scale, seg.to[1] * scale);
-      remain -= seg.len;
-    } else {
-      const r = seg.len > 0 ? remain / seg.len : 0;
-      const x = seg.from[0] + (seg.to[0] - seg.from[0]) * r;
-      const y = seg.from[1] + (seg.to[1] - seg.from[1]) * r;
-      ctx.lineTo(x * scale, y * scale);
-      break;
-    }
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
 export function renderChineseModule(container, state, onProgressChange) {
   let activeGroup = HANZI_GROUPS[0].id;
-  let currentIdx = 0; // index inside HANZI_LIST
-  let currentStrokeIdx = 0;
-  let isDrawing = false;
-  let currentPath = [];
-  let isAnimating = false;
-  let animFrameId = null;
+  let currentIdx = 0;
+  let writerInstance = null;
+  let strokeStatusHtml = '点击「笔顺动画」观看标准书写，或直接用手指/鼠标在米字格里描红';
+  let quizActive = false;
 
   function getGroupChars() {
     return HANZI_LIST.map((h, globalIdx) => ({ ...h, globalIdx })).filter((h) => h.group === activeGroup);
   }
 
-  function render() {
+  function mountWriter() {
+    const targetEl = container.querySelector('#hanzi-writer-target');
+    if (!targetEl) return;
+    targetEl.innerHTML = '';
+
     const item = HANZI_LIST[currentIdx];
-    const totalStrokes = item.strokes.length;
-    const isCharDone = currentStrokeIdx >= totalStrokes;
+    const charData = HANZI_WRITER_DATA[item.char];
+    if (!charData) return;
+
+    writerInstance = HanziWriter.create(targetEl, item.char, {
+      width: 264,
+      height: 264,
+      padding: 18,
+      showOutline: true,
+      showCharacter: false,
+      strokeAnimationSpeed: 1.0,
+      delayBetweenStrokes: 260,
+      strokeColor: '#231F1B',
+      outlineColor: '#E5DDD0',
+      highlightColor: '#C95437',
+      drawingColor: '#C95437',
+      drawingWidth: 16,
+      showHintAfterMisses: 2,
+      highlightOnComplete: true,
+      charDataLoader: (_ch, onLoad) => onLoad(charData),
+    });
+
+    startQuiz();
+  }
+
+  function startQuiz() {
+    if (!writerInstance) return;
+    quizActive = true;
+    const item = HANZI_LIST[currentIdx];
+    const total = HANZI_WRITER_DATA[item.char]?.strokes?.length || 1;
+    writerInstance.quiz({
+      onCorrectStroke: (data) => {
+        playChime('success');
+        const nextNum = data.strokeNum + 2;
+        const statusEl = container.querySelector('#stroke-status');
+        if (nextNum <= total && statusEl) {
+          statusEl.innerHTML = `写得真稳！请继续写第 <strong>${nextNum} / ${total}</strong> 笔`;
+        }
+      },
+      onMistake: () => {
+        playChime('gentle');
+        playAudioKey('ui_stroke_hint');
+        const statusEl = container.querySelector('#stroke-status');
+        if (statusEl) {
+          statusEl.innerHTML = '没关系，留意红色高亮提示，顺着笔顺轻轻再描一次';
+        }
+      },
+      onComplete: () => {
+        quizActive = false;
+        if (!state.practicedChars.includes(item.char)) {
+          state.practicedChars.push(item.char);
+        }
+        markModuleDone(state, 'chinese');
+        saveState(state);
+        onProgressChange?.();
+        playChime('celebrate');
+        playAudioKey('ui_char_done');
+        const statusEl = container.querySelector('#stroke-status');
+        if (statusEl) {
+          statusEl.innerHTML = `太棒啦！「${item.char}」字 ${total} 笔全部达标，已收录进生字本`;
+        }
+        updateChipsOnly();
+      },
+    });
+  }
+
+  function updateChipsOnly() {
     const groupChars = getGroupChars();
-
-    container.innerHTML = `
-      <div class="module-shell">
-        <div class="module-header">
-          <div>
-            <span class="subject-tag tag-chinese">语文 · 20个幼小高频字描红 & 生字变绘本</span>
-            <h2>不费妈的「笔顺小老师」</h2>
-            <p class="module-sub">内置 20 个小学一年级核心汉字标准笔顺，写错温柔提醒，练完一键变睡前冒险故事！</p>
-          </div>
-          <button id="btn-back-home-zh" class="btn-ghost">← 返回小天地</button>
-        </div>
-
-        <div class="subtab-row">
-          ${HANZI_GROUPS.map(
-            (g) => `
-            <button class="subtab-btn ${activeGroup === g.id ? 'active' : ''}" data-group="${g.id}">
-              ${g.label}
+    const strip = container.querySelector('.char-strip');
+    if (strip) {
+      strip.innerHTML = groupChars
+        .map((h) => {
+          const practiced = state.practicedChars.includes(h.char);
+          return `
+            <button class="char-pill ${h.globalIdx === currentIdx ? 'active' : ''} ${practiced ? 'done' : ''}" data-idx="${h.globalIdx}">
+              <span class="char-pill-main">${h.char}</span>
+              <span class="char-pill-py">${h.pinyin}</span>
+              ${practiced ? '<span class="char-check">已练</span>' : ''}
             </button>
-          `
-          ).join('')}
-        </div>
+          `;
+        })
+        .join('');
+      bindCharPills();
+    }
+    const practicedWrap = container.querySelector('#practiced-wrap');
+    if (practicedWrap) {
+      practicedWrap.innerHTML = state.practicedChars.slice(-10).map((c) => `<span class="practiced-chip">${c}</span>`).join('');
+    }
+    const cnt = container.querySelector('#practiced-count');
+    if (cnt) cnt.textContent = String(state.practicedChars.length);
+  }
 
-        <div class="char-strip" role="tablist" aria-label="今日生字选择">
-          ${groupChars
-            .map((h) => {
-              const practiced = state.practicedChars.includes(h.char);
-              return `
-                <button class="char-pill ${h.globalIdx === currentIdx ? 'active' : ''} ${practiced ? 'done' : ''}" data-idx="${h.globalIdx}">
-                  <span class="char-pill-main">${h.char}</span>
-                  <span class="char-pill-py">${h.pinyin}</span>
-                  ${practiced ? '<span class="char-check">✓</span>' : ''}
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-
-        <div class="chinese-grid">
-          <div class="card-panel tracing-panel">
-            <div class="tracing-meta">
-              <div>
-                <div class="hanzi-title-row">
-                  <span class="hanzi-big-badge">${item.char}</span>
-                  <div>
-                    <div class="hanzi-pinyin">${item.pinyin}（共 ${totalStrokes} 笔）</div>
-                    <div class="hanzi-meaning">${item.meaning}</div>
-                  </div>
-                </div>
-                <div class="word-chips">
-                  ${item.words.map((w) => `<span class="word-chip">${w}</span>`).join('')}
-                </div>
-              </div>
-              <button id="btn-speak-char" class="btn-icon-pill" title="语音读字">🔊 读一读</button>
-            </div>
-
-            <div class="stroke-status-bar" id="stroke-status">
-              ${
-                isCharDone
-                  ? `🎉 太棒啦！「${item.char}」字 ${totalStrokes} 笔全部写完啦！`
-                  : `👉 第 <strong>${currentStrokeIdx + 1} / ${totalStrokes}</strong> 笔：<strong>${item.strokes[currentStrokeIdx].name}</strong>（从红色圆点顺着虚线画）`
-              }
-            </div>
-
-            <div class="tianzige-wrap">
-              <canvas id="hanzi-canvas" width="280" height="280" aria-label="汉字米字格描红画板"></canvas>
-            </div>
-
-            <div class="tracing-actions">
-              <button id="btn-demo-stroke" class="btn-soft">▶ 演示整字</button>
-              <button id="btn-hint-one" class="btn-soft" ${isCharDone ? 'disabled' : ''}>💡 演示这一笔</button>
-              <button id="btn-reset-char" class="btn-soft">↺ 重写</button>
-              <button id="btn-next-char" class="btn-primary btn-chinese">下一字 →</button>
-            </div>
-          </div>
-
-          <div class="card-panel story-panel">
-            <div class="story-header">
-              <span class="story-badge">✨ 今日生字魔法</span>
-              <h3>把刚写的字变成专属小故事</h3>
-              <p class="story-desc">已掌握 <strong>${state.practicedChars.length}</strong> 个生字精灵（点下面按钮，小芽把它们编进冒险故事）：</p>
-              <div class="practiced-chips">
-                ${state.practicedChars.slice(-8).map((c) => `<span class="practiced-chip">${c}</span>`).join('')}
-              </div>
-            </div>
-
-            <button id="btn-gen-story" class="btn-primary btn-chinese btn-full">
-              🪄 把这些字变成绘本故事！
-            </button>
-
-            <div id="story-result-box" class="story-result-box ${state.latestStory ? '' : 'empty'}">
-              ${
-                state.latestStory
-                  ? formatStoryHtml(state.latestStory, state.practicedChars)
-                  : '<p class="story-placeholder">在左边米字格描红写一写，再点上方魔法按钮，看看你认识的汉字如何变成一段奇妙冒险！</p>'
-              }
-            </div>
-
-            <div class="story-footer-actions">
-              <button id="btn-read-story" class="btn-soft" ${state.latestStory ? '' : 'disabled'}>🔊 小芽朗读故事</button>
-              <span id="story-source-tag" class="source-note">本地极速语音 & 免费 AI 伴学</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    bindEvents();
-    drawBoard();
+  function bindCharPills() {
+    container.querySelectorAll('.char-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentIdx = Number(btn.dataset.idx);
+        const item = HANZI_LIST[currentIdx];
+        playChime('tap');
+        playAudioKey(`hz_${item.char}`);
+        render();
+      });
+    });
   }
 
   function formatStoryHtml(text, chars) {
@@ -198,245 +139,148 @@ export function renderChineseModule(container, state, onProgressChange) {
       .join('');
   }
 
-  function drawBoard(animProgress = null, singleStrokeAnim = null) {
-    const canvas = container.querySelector('#hanzi-canvas');
-    if (!canvas) return;
-    const dpr = window.devicePixelRatio || 1;
-    const size = 280;
-    if (canvas.width !== size * dpr) {
-      canvas.width = size * dpr;
-      canvas.height = size * dpr;
-      canvas.style.width = `${size}px`;
-      canvas.style.height = `${size}px`;
-    }
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, size, size);
-
-    // Mizige (米字格) background & guidelines
-    ctx.fillStyle = '#FFFDF9';
-    ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = '#E5B4A5';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(2, 2, size - 4, size - 4);
-
-    ctx.save();
-    ctx.strokeStyle = '#F3D8CF';
-    ctx.lineWidth = 1.1;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    // Cross
-    ctx.moveTo(size / 2, 4);
-    ctx.lineTo(size / 2, size - 4);
-    ctx.moveTo(4, size / 2);
-    ctx.lineTo(size - 4, size / 2);
-    // Diagonals
-    ctx.moveTo(4, 4);
-    ctx.lineTo(size - 4, size - 4);
-    ctx.moveTo(size - 4, 4);
-    ctx.lineTo(4, size - 4);
-    ctx.stroke();
-    ctx.restore();
-
+  function render() {
     const item = HANZI_LIST[currentIdx];
-    const scale = size / 100;
+    const totalStrokes = HANZI_WRITER_DATA[item.char]?.strokes?.length || 1;
+    const groupChars = getGroupChars();
 
-    // Ghost outline of all strokes
-    item.strokes.forEach((st) => {
-      drawPolyline(ctx, st.path, scale, '#ECE3D8', 16, false);
-    });
+    container.innerHTML = `
+      <div class="module-shell">
+        <div class="module-header">
+          <div>
+            <span class="subject-tag tag-chinese">语文书法馆 · 真实矢量笔顺库（32核心字）</span>
+            <h2>标准楷体笔顺描红 & 生字变故事</h2>
+            <p class="module-sub">接入 Arphic 专业汉字矢量笔顺数据，写错两笔自动高亮示范，练完把今天刚学的字编进专属睡前故事。</p>
+          </div>
+          <button id="btn-back-home-zh" class="btn-ghost">返回工作台</button>
+        </div>
 
-    // Completed strokes
-    for (let i = 0; i < currentStrokeIdx; i += 1) {
-      drawPolyline(ctx, item.strokes[i].path, scale, '#2B2620', 14, false);
-    }
+        <div class="subtab-row">
+          ${HANZI_GROUPS.map(
+            (g) => `<button class="subtab-btn ${activeGroup === g.id ? 'active' : ''}" data-group="${g.id}">${g.label}（${g.count}）</button>`
+          ).join('')}
+        </div>
 
-    // Full character demo animation
-    if (animProgress !== null) {
-      const sIdx = Math.floor(animProgress);
-      const frac = animProgress - sIdx;
-      for (let i = 0; i < sIdx && i < item.strokes.length; i += 1) {
-        drawPolyline(ctx, item.strokes[i].path, scale, '#E25D3B', 14, false);
-      }
-      if (sIdx < item.strokes.length) {
-        drawPartialPolyline(ctx, item.strokes[sIdx].path, scale, frac, '#E25D3B', 15);
-      }
-      return;
-    }
+        <div class="char-strip" role="tablist" aria-label="今日生字选择">
+          ${groupChars
+            .map((h) => {
+              const practiced = state.practicedChars.includes(h.char);
+              return `
+                <button class="char-pill ${h.globalIdx === currentIdx ? 'active' : ''} ${practiced ? 'done' : ''}" data-idx="${h.globalIdx}">
+                  <span class="char-pill-main">${h.char}</span>
+                  <span class="char-pill-py">${h.pinyin}</span>
+                  ${practiced ? '<span class="char-check">已练</span>' : ''}
+                </button>
+              `;
+            })
+            .join('')}
+        </div>
 
-    // Single current stroke demo animation
-    if (singleStrokeAnim !== null && currentStrokeIdx < item.strokes.length) {
-      drawPartialPolyline(ctx, item.strokes[currentStrokeIdx].path, scale, singleStrokeAnim, '#E25D3B', 15);
-      return;
-    }
+        <div class="chinese-grid">
+          <div class="card-panel tracing-panel">
+            <div class="tracing-meta">
+              <div class="hanzi-title-row">
+                <span class="hanzi-big-badge">${item.char}</span>
+                <div>
+                  <div class="hanzi-pinyin">${item.pinyin} · 共 ${totalStrokes} 笔</div>
+                  <div class="hanzi-meaning">${item.meaning}</div>
+                </div>
+              </div>
+              <button id="btn-speak-char" class="btn-icon-pill">听读音</button>
+            </div>
 
-    // Current stroke guide
-    if (currentStrokeIdx < item.strokes.length) {
-      const st = item.strokes[currentStrokeIdx];
-      drawPolyline(ctx, st.path, scale, 'rgba(226, 93, 59, 0.45)', 10, true);
-      const [sx, sy] = st.path[0];
-      ctx.beginPath();
-      ctx.arc(sx * scale, sy * scale, 12, 0, Math.PI * 2);
-      ctx.fillStyle = '#E25D3B';
-      ctx.fill();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(currentStrokeIdx + 1), sx * scale, sy * scale + 0.5);
-    }
+            <div class="word-chips" style="margin-bottom:14px;">
+              ${item.words.map((w) => `<span class="word-chip">${w}</span>`).join('')}
+            </div>
 
-    // User live stroke ink
-    if (currentPath.length > 1) {
-      ctx.save();
-      ctx.strokeStyle = '#E25D3B';
-      ctx.lineWidth = 13;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(currentPath[0][0], currentPath[0][1]);
-      for (let i = 1; i < currentPath.length; i += 1) {
-        ctx.lineTo(currentPath[i][0], currentPath[i][1]);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
+            <div class="stroke-status-bar" id="stroke-status">${strokeStatusHtml}</div>
 
-  function evaluateDrawnStroke(pts) {
-    const item = HANZI_LIST[currentIdx];
-    if (currentStrokeIdx >= item.strokes.length || pts.length < 2) return;
-    const scale = 280 / 100;
-    const target = item.strokes[currentStrokeIdx].path;
-    const tStart = [target[0][0] * scale, target[0][1] * scale];
-    const tEnd = [target[target.length - 1][0] * scale, target[target.length - 1][1] * scale];
+            <div class="tianzige-wrap">
+              <div class="mizige-board" aria-label="标准楷体米字格描红板">
+                <div id="hanzi-writer-target"></div>
+              </div>
+            </div>
 
-    const uStart = pts[0];
-    const uEnd = pts[pts.length - 1];
-    const targetLen = dist(tStart, tEnd);
-    const minMove = Math.min(18, Math.max(8, targetLen * 0.35));
+            <div class="tracing-actions">
+              <button id="btn-demo-stroke" class="btn-soft">播放笔顺动画</button>
+              <button id="btn-reset-char" class="btn-soft">重新描红</button>
+              <button id="btn-next-char" class="btn-primary btn-chinese">下一个字</button>
+            </div>
+          </div>
 
-    const startOk = dist(uStart, tStart) <= 72;
-    const endOk = dist(uEnd, tEnd) <= 82;
-    const movedEnough = dist(uStart, uEnd) >= minMove;
+          <div class="card-panel story-panel">
+            <div class="story-header">
+              <span class="story-badge">AI 识字闭环</span>
+              <h3>把刚练的生字变成专属睡前故事</h3>
+              <p class="story-desc">已收录 <strong id="practiced-count">${state.practicedChars.length}</strong> 个生字精灵（点字可直接听秒播读音）：</p>
+              <div class="practiced-chips" id="practiced-wrap">
+                ${state.practicedChars.slice(-10).map((c) => `<span class="practiced-chip">${c}</span>`).join('')}
+              </div>
+            </div>
 
-    const statusEl = container.querySelector('#stroke-status');
-    if (startOk && endOk && movedEnough) {
-      currentStrokeIdx += 1;
-      playChime('success');
-      if (currentStrokeIdx >= item.strokes.length) {
-        if (!state.practicedChars.includes(item.char)) {
-          state.practicedChars.push(item.char);
-        }
-        markModuleDone(state, 'chinese');
-        onProgressChange?.();
-        playChime('celebrate');
-        speakText(`太棒啦！你把${item.char}字写得又稳又好看！`, 'zh-CN');
-        render();
-      } else {
-        const nextName = item.strokes[currentStrokeIdx].name;
-        if (statusEl) {
-          statusEl.innerHTML = `✨ 真稳！下一笔 第 <strong>${currentStrokeIdx + 1} / ${item.strokes.length}</strong> 笔：<strong>${nextName}</strong>`;
-        }
-        drawBoard();
-      }
-    } else {
-      playChime('gentle');
-      const curName = item.strokes[currentStrokeIdx].name;
-      if (statusEl) {
-        statusEl.innerHTML = `💡 别急哦，从<strong>红色圆点 ${currentStrokeIdx + 1}</strong> 出发，顺着虚线画「${curName}」~`;
-      }
-      speakText(`从红色圆点开始，顺着虚线画${curName}哦`, 'zh-CN');
-      drawBoard();
-    }
-  }
+            <button id="btn-gen-story" class="btn-primary btn-chinese btn-full">
+              立即生成专属绘本故事
+            </button>
 
-  function runStrokeDemo() {
-    if (isAnimating) return;
-    const item = HANZI_LIST[currentIdx];
-    isAnimating = true;
-    const total = item.strokes.length;
-    const startTime = performance.now();
-    const msPerStroke = 680;
-    function tick(now) {
-      const prog = (now - startTime) / msPerStroke;
-      if (prog >= total) {
-        isAnimating = false;
-        drawBoard();
-        return;
-      }
-      drawBoard(prog, null);
-      animFrameId = requestAnimationFrame(tick);
-    }
-    speakText(`${item.char}，一共${total}笔`, 'zh-CN');
-    animFrameId = requestAnimationFrame(tick);
-  }
+            <div id="story-result-box" class="story-result-box ${state.latestStory ? '' : 'empty'}">
+              ${
+                state.latestStory
+                  ? formatStoryHtml(state.latestStory, state.practicedChars)
+                  : '<p class="story-placeholder">在左侧米字格描红写一写，再点击生成按钮，看看刚刚学会的汉字如何“活过来”变成冒险故事。</p>'
+              }
+            </div>
 
-  function runSingleStrokeHint() {
-    if (isAnimating) return;
-    const item = HANZI_LIST[currentIdx];
-    if (currentStrokeIdx >= item.strokes.length) return;
-    isAnimating = true;
-    const startTime = performance.now();
-    const dur = 700;
-    speakText(`这一笔是${item.strokes[currentStrokeIdx].name}`, 'zh-CN');
-    function tick(now) {
-      const frac = (now - startTime) / dur;
-      if (frac >= 1) {
-        isAnimating = false;
-        drawBoard();
-        return;
-      }
-      drawBoard(null, frac);
-      animFrameId = requestAnimationFrame(tick);
-    }
-    animFrameId = requestAnimationFrame(tick);
+            <div class="story-footer-actions">
+              <button id="btn-read-story" class="btn-soft" ${state.latestStory ? '' : 'disabled'}>朗读故事</button>
+              <span id="story-source-tag" class="source-note">真楷体矢量笔顺 · 零广告离线可用</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    bindEvents();
+    mountWriter();
   }
 
   function bindEvents() {
     container.querySelector('#btn-back-home-zh')?.addEventListener('click', () => {
-      if (animFrameId) cancelAnimationFrame(animFrameId);
       onProgressChange?.('home');
     });
 
     container.querySelectorAll('[data-group]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (animFrameId) cancelAnimationFrame(animFrameId);
-        isAnimating = false;
         activeGroup = btn.dataset.group;
         const firstInGroup = HANZI_LIST.findIndex((h) => h.group === activeGroup);
         if (firstInGroup >= 0) currentIdx = firstInGroup;
-        currentStrokeIdx = 0;
-        currentPath = [];
+        strokeStatusHtml = '请顺着浅灰轮廓，一笔一画完成标准描红';
         playChime('tap');
+        playAudioKey(`hz_${HANZI_LIST[currentIdx].char}`);
         render();
       });
     });
 
-    container.querySelectorAll('.char-pill').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (animFrameId) cancelAnimationFrame(animFrameId);
-        isAnimating = false;
-        currentIdx = Number(btn.dataset.idx);
-        currentStrokeIdx = 0;
-        currentPath = [];
-        playChime('tap');
-        render();
-      });
-    });
+    bindCharPills();
 
     container.querySelector('#btn-speak-char')?.addEventListener('click', () => {
       const item = HANZI_LIST[currentIdx];
-      playChime('tap');
-      speakText(`${item.char}，${item.words.join('，')}。${item.meaning}`, 'zh-CN');
+      playAudioKey(`hz_${item.char}`);
     });
 
-    container.querySelector('#btn-demo-stroke')?.addEventListener('click', runStrokeDemo);
-    container.querySelector('#btn-hint-one')?.addEventListener('click', runSingleStrokeHint);
+    container.querySelector('#btn-demo-stroke')?.addEventListener('click', () => {
+      if (!writerInstance) return;
+      const item = HANZI_LIST[currentIdx];
+      playAudioKey(`hz_${item.char}`);
+      writerInstance.animateCharacter({
+        onComplete: () => {
+          startQuiz();
+        },
+      });
+    });
 
     container.querySelector('#btn-reset-char')?.addEventListener('click', () => {
-      currentStrokeIdx = 0;
-      currentPath = [];
+      playChime('tap');
+      strokeStatusHtml = '已清空，请重新开始一笔一画描红';
       render();
     });
 
@@ -445,50 +289,10 @@ export function renderChineseModule(container, state, onProgressChange) {
       const pos = groupChars.findIndex((h) => h.globalIdx === currentIdx);
       const next = groupChars[(pos + 1) % groupChars.length];
       currentIdx = next ? next.globalIdx : (currentIdx + 1) % HANZI_LIST.length;
-      currentStrokeIdx = 0;
-      currentPath = [];
-      playChime('tap');
+      strokeStatusHtml = '请顺着米字格轮廓，写出标准笔顺';
+      playAudioKey(`hz_${HANZI_LIST[currentIdx].char}`);
       render();
     });
-
-    const canvas = container.querySelector('#hanzi-canvas');
-    if (canvas) {
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        return [
-          ((e.clientX - rect.left) / rect.width) * 280,
-          ((e.clientY - rect.top) / rect.height) * 280,
-        ];
-      };
-      canvas.addEventListener('pointerdown', (e) => {
-        if (isAnimating) return;
-        e.preventDefault();
-        canvas.setPointerCapture(e.pointerId);
-        isDrawing = true;
-        currentPath = [getPos(e)];
-        drawBoard();
-      });
-      canvas.addEventListener('pointermove', (e) => {
-        if (!isDrawing) return;
-        e.preventDefault();
-        currentPath.push(getPos(e));
-        drawBoard();
-      });
-      const finish = (e) => {
-        if (!isDrawing) return;
-        isDrawing = false;
-        const pts = currentPath.slice();
-        currentPath = [];
-        evaluateDrawnStroke(pts);
-        try {
-          canvas.releasePointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
-      };
-      canvas.addEventListener('pointerup', finish);
-      canvas.addEventListener('pointercancel', finish);
-    }
 
     container.querySelector('#btn-gen-story')?.addEventListener('click', async () => {
       const btn = container.querySelector('#btn-gen-story');
@@ -497,10 +301,11 @@ export function renderChineseModule(container, state, onProgressChange) {
       const readBtn = container.querySelector('#btn-read-story');
       if (!btn || !box) return;
 
+      playChime('tap');
       btn.disabled = true;
-      btn.textContent = '✨ 小芽正在编专属绘本故事...';
+      btn.textContent = '正在编织专属绘本故事...';
       box.classList.remove('empty');
-      box.innerHTML = '<p class="loading-dots">小芽挥动魔法笔，正在把今天的生字唤醒...</p>';
+      box.innerHTML = '<p class="loading-dots">小芽正在把今天刚练的汉字编进睡前冒险故事里...</p>';
 
       const res = await requestAI(
         'hanzi_story',
@@ -517,13 +322,14 @@ export function renderChineseModule(container, state, onProgressChange) {
       if (sourceTag) sourceTag.textContent = res.source;
       if (readBtn) readBtn.disabled = false;
       btn.disabled = false;
-      btn.textContent = '🪄 再变一个新故事！';
+      btn.textContent = '再编一个新的故事';
       playChime('celebrate');
+      playAudioKey('ui_great');
     });
 
     container.querySelector('#btn-read-story')?.addEventListener('click', () => {
       if (state.latestStory) {
-        speakText(state.latestStory.replace(/[【】🌱✨]/g, ''), 'zh-CN', 0.92);
+        speakText(state.latestStory.replace(/[【】🌱✨]/g, ''), 'zh-CN', 0.94);
       }
     });
   }
